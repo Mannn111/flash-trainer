@@ -1158,12 +1158,13 @@
 
     .proactive-route-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
       margin-bottom: 24px;
     }
 
     .route-block-card {
+      min-width: 0;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
@@ -1246,12 +1247,13 @@
 
     .home-analytics-grid {
       display: grid;
-      grid-template-columns: 1.05fr 1fr;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
       gap: 14px;
       margin-bottom: 26px;
     }
 
     .dashboard-card {
+      min-width: 0;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
@@ -1454,11 +1456,13 @@
 
     .home-decks-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
 
     .home-deck-card {
+      min-width: 0;
+      overflow: hidden;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
@@ -1533,7 +1537,7 @@
 
     .analytics-charts-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
       margin-bottom: 22px;
     }
@@ -1576,7 +1580,7 @@
 
     .analytics-lists-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
       margin-bottom: 22px;
     }
@@ -1652,11 +1656,12 @@
 
     .forgotten-topics-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
 
     .forgotten-topic-card {
+      min-width: 0;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
@@ -6008,6 +6013,69 @@ A:
     /* ==========================================================================
        4D. CRUD MODALS FOR SUBJECTS, TOPICS & LEARNING BLOCKS (DECKS)
        ========================================================================== */
+    function openQuickEditCardModal(deckId, cardId) {
+      const deck = getDeckById(deckId);
+      if (!deck) return;
+      const card = deck.cards.find(c => c.id === cardId);
+      if (!card) return;
+
+      openModal({
+        title: 'Редактировать карточку',
+        body: '',
+        extraHtml: `
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div>
+              <label class="field-label" for="qeCardTerm">Термин / Вопрос</label>
+              <textarea class="textarea" id="qeCardTerm" style="min-height:68px;">${escapeHtml(card.term)}</textarea>
+            </div>
+            <div>
+              <label class="field-label" for="qeCardDef">Определение / Ответ</label>
+              <textarea class="textarea" id="qeCardDef" style="min-height:110px;">${escapeHtml(card.definition)}</textarea>
+            </div>
+            <div>
+              <label class="field-label" for="qeCardHint">Подсказка (необязательно)</label>
+              <input type="text" class="input" id="qeCardHint" value="${escapeHtml(card.hint || '')}" />
+            </div>
+          </div>
+        `,
+        actions: [
+          {
+            label: 'Удалить',
+            className: 'btn-crimson',
+            onClick: () => {
+              deck.cards = deck.cards.filter(c => c.id !== cardId);
+              deck.updatedAt = Date.now();
+              saveState();
+              render();
+              showToast('Карточка удалена');
+            }
+          },
+          { label: 'Отмена' },
+          {
+            label: 'Сохранить',
+            className: 'btn-primary',
+            onClick: () => {
+              const newTerm = document.getElementById('qeCardTerm').value.trim();
+              const newDef = document.getElementById('qeCardDef').value.trim();
+              const newHint = document.getElementById('qeCardHint').value.trim();
+              if (!newTerm || !newDef) {
+                showToast('Заполните термин и определение', 'amber');
+                return false;
+              }
+              card.term = newTerm;
+              card.definition = newDef;
+              card.hint = newHint;
+              deck.updatedAt = Date.now();
+              saveState();
+              render();
+              showToast('Карточка обновлена', 'emerald');
+            }
+          }
+        ]
+      });
+      setTimeout(() => document.getElementById('qeCardTerm')?.focus(), 50);
+    }
+
     function openDeleteDeckModal(deckId, redirectAfterDelete = null) {
       const deck = getDeckById(deckId);
       if (!deck) return;
@@ -6994,6 +7062,9 @@ A:
                             ${dSrs.dueTotal > 0 ? `Повтор (${dSrs.dueTotal})` : 'Повтор'}
                           </button>
                         ` : ''}
+                        <button class="btn btn-sm" data-home-edit-deck="${escapeHtml(deck.id)}" title="Редактировать блок и карточки">
+                          ${ICONS.edit}
+                        </button>
                         <button class="btn btn-crimson btn-sm" data-home-del-deck="${escapeHtml(deck.id)}" title="Удалить учебный блок">
                           ${ICONS.trash}
                         </button>
@@ -7198,6 +7269,10 @@ A:
           const dSrs = getDeckSrsStats(d, Date.now());
           startSrs(dSrs.dueTotal === 0);
         };
+      });
+
+      main.querySelectorAll('[data-home-edit-deck]').forEach(btn => {
+        btn.onclick = () => openEditor(btn.dataset.homeEditDeck, null, null, 'manual');
       });
 
       main.querySelectorAll('[data-home-del-deck]').forEach(btn => {
@@ -7767,6 +7842,9 @@ A:
                             Срез
                           </button>
                         ` : ''}
+                        <button class="btn btn-sm" data-edit-deck="${escapeHtml(deck.id)}" title="Редактировать блок и карточки">
+                          ${ICONS.edit}
+                        </button>
                         <button class="btn btn-crimson btn-sm" data-del-deck="${escapeHtml(deck.id)}" title="Удалить учебный блок">
                           ${ICONS.trash}
                         </button>
@@ -7803,6 +7881,10 @@ A:
 
       main.querySelectorAll('[data-open-deck]').forEach(btn => {
         btn.onclick = () => selectDeck(btn.dataset.openDeck);
+      });
+
+      main.querySelectorAll('[data-edit-deck]').forEach(btn => {
+        btn.onclick = () => openEditor(btn.dataset.editDeck, null, null, 'manual');
       });
 
       main.querySelectorAll('[data-del-deck]').forEach(btn => {
@@ -8614,6 +8696,9 @@ A:
                     <button class="btn btn-xs ${card.mastered ? 'btn-emerald' : ''}" data-toggle-master="${escapeHtml(card.id)}" title="Отметить как освоенную">
                       ${card.mastered ? 'Освоено' : 'Учу'}
                     </button>
+                    <button class="btn btn-xs" data-edit-card="${escapeHtml(card.id)}" title="Редактировать карточку">
+                      ${ICONS.edit}
+                    </button>
                     <button class="star-btn ${card.starred ? 'starred' : ''}" data-toggle-star="${escapeHtml(card.id)}" title="Добавить в избранное ★">
                       ${ICONS.star(card.starred)}
                     </button>
@@ -8780,6 +8865,10 @@ A:
           const card = deck.cards.find(c => c.id === img.dataset.zoomImg);
           if (card?.image) openImageLightbox(card.image, card.term);
         };
+      });
+
+      main.querySelectorAll('[data-edit-card]').forEach(btn => {
+        btn.onclick = () => openQuickEditCardModal(deck.id, btn.dataset.editCard);
       });
 
       main.querySelectorAll('[data-toggle-star]').forEach(btn => {
