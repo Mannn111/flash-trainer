@@ -621,6 +621,63 @@
       gap: 9px;
     }
 
+    .cloud-sync-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      width: 100%;
+      text-align: left;
+      transition: border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
+    }
+
+    .cloud-sync-pill:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .cloud-sync-pill.connected {
+      border-color: var(--emerald-border);
+      color: var(--text-primary);
+    }
+
+    .cloud-sync-pill.syncing {
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    .cloud-sync-pill.error {
+      border-color: var(--crimson-border);
+      color: var(--crimson);
+    }
+
+    .sync-account-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sync-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      object-fit: cover;
+      background: var(--bg-card);
+      flex-shrink: 0;
+    }
+
     .offline-status-bar {
       display: flex;
       align-items: center;
@@ -3471,6 +3528,9 @@
       <span>FLASH</span>
     </div>
     <div style="display:flex; align-items:center; gap:6px;">
+      <button class="btn btn-icon" id="mobileSyncBtn" title="Облачная синхронизация" aria-label="Синхронизация">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+      </button>
       <button class="btn btn-icon" id="mobileReminderBtn" title="Напоминания о занятиях" aria-label="Напоминания">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
       </button>
@@ -3550,6 +3610,13 @@
       <nav class="deck-list" id="deckList"></nav>
 
       <div class="sidebar-footer">
+        <button class="cloud-sync-pill" id="sidebarCloudSyncBtn" title="Подключить облачный аккаунт (GitHub Gist) для синхронизации между ПК и телефоном">
+          <span class="offline-status-left" style="min-width:0; overflow:hidden;">
+            <span class="srs-dot" id="cloudSyncDot" style="background: var(--text-muted);"></span>
+            <span id="cloudSyncText" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Облако: не подключено</span>
+          </span>
+          <span style="font-size:11px; opacity:0.8; flex-shrink:0;">☁</span>
+        </button>
         <div class="offline-status-bar" id="offlineStatusBar" title="Все данные хранятся локально в вашем браузере и работают без интернета">
           <span class="offline-status-left">
             <span class="srs-dot emerald" id="offlineStatusDot"></span>
@@ -3593,6 +3660,8 @@
        1. CONFIG, SRS INTERVAL LADDER & 4-LEVEL HIERARCHY DEFAULTS
        ========================================================================== */
     const STORAGE_KEY = 'flash_oled_quizlet_v1';
+    const SYNC_STORAGE_KEY = 'flash_oled_cloud_sync_v1';
+    const CLOUD_GIST_FILENAME = 'flash_oled_cloud_sync_v1.json';
     const DEFAULT_SUBJECT_ID = 'subj_base_default';
     const DEFAULT_TOPIC_ID = 'topic_base_default';
     const SECONDS_PER_CARD_ESTIMATE = 15; // ~15 сек на карточку для расчёта времени занятия
@@ -4822,6 +4891,16 @@ A:
         time: '19:00',
         lastNotifiedDate: null
       },
+      lastModifiedAt: 0,
+      cloudSync: {
+        token: '',
+        gistId: '',
+        username: '',
+        avatarUrl: '',
+        lastSyncedAt: null,
+        status: 'disconnected', // 'disconnected' | 'idle' | 'syncing' | 'error'
+        lastError: ''
+      },
 
       activeSubjectId: null,
       activeTopicId: null,
@@ -4894,6 +4973,9 @@ A:
               lastNotifiedDate: parsed.reminders.lastNotifiedDate || null
             };
           }
+          if (typeof parsed.lastModifiedAt === 'number' && Number.isFinite(parsed.lastModifiedAt)) {
+            state.lastModifiedAt = parsed.lastModifiedAt;
+          }
         }
       } catch (err) {
         console.error('Ошибка чтения localStorage:', err);
@@ -4944,7 +5026,12 @@ A:
       state.view = 'home';
     }
 
-    function saveState() {
+    function saveState(options = {}) {
+      const skipTouch = Boolean(options && options.skipTouch);
+      const skipCloudPush = Boolean(options && options.skipCloudPush);
+      if (!skipTouch) {
+        state.lastModifiedAt = Date.now();
+      }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           subjects: state.subjects,
@@ -4952,8 +5039,12 @@ A:
           decks: state.decks,
           studyLog: state.studyLog,
           sessionHistory: state.sessionHistory,
-          reminders: state.reminders
+          reminders: state.reminders,
+          lastModifiedAt: state.lastModifiedAt
         }));
+        if (!skipCloudPush) {
+          scheduleCloudPush();
+        }
       } catch (err) {
         console.error('Ошибка сохранения в localStorage:', err);
         showToast('Память браузера заполнена. Удалите лишние картинки или сделайте JSON-бэкап.', 'crimson');
@@ -5296,6 +5387,487 @@ A:
           }
         };
       }
+    }
+
+    /* ==========================================================================
+       3E. CLOUD ACCOUNT SYNC (PRIVATE GITHUB GIST — PC & PHONE CONTINUITY)
+       ========================================================================== */
+    let cloudPushTimer = null;
+    let cloudSyncInFlight = false;
+
+    function loadCloudSyncConfig() {
+      try {
+        const raw = localStorage.getItem(SYNC_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.token === 'string' && parsed.token.trim()) {
+          state.cloudSync = {
+            token: parsed.token.trim(),
+            gistId: typeof parsed.gistId === 'string' ? parsed.gistId : '',
+            username: typeof parsed.username === 'string' ? parsed.username : '',
+            avatarUrl: typeof parsed.avatarUrl === 'string' ? parsed.avatarUrl : '',
+            lastSyncedAt: typeof parsed.lastSyncedAt === 'number' ? parsed.lastSyncedAt : null,
+            status: 'idle',
+            lastError: ''
+          };
+        }
+      } catch (err) {
+        console.error('Cloud sync config load error:', err);
+      }
+    }
+
+    function saveCloudSyncConfig() {
+      try {
+        if (!state.cloudSync.token) {
+          localStorage.removeItem(SYNC_STORAGE_KEY);
+          return;
+        }
+        localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify({
+          token: state.cloudSync.token,
+          gistId: state.cloudSync.gistId,
+          username: state.cloudSync.username,
+          avatarUrl: state.cloudSync.avatarUrl,
+          lastSyncedAt: state.cloudSync.lastSyncedAt
+        }));
+      } catch (err) {
+        console.error('Cloud sync config save error:', err);
+      }
+    }
+
+    function updateCloudSyncIndicator() {
+      const pill = document.getElementById('sidebarCloudSyncBtn');
+      const dot = document.getElementById('cloudSyncDot');
+      const txt = document.getElementById('cloudSyncText');
+      const mobBtn = document.getElementById('mobileSyncBtn');
+      if (!pill || !dot || !txt) return;
+
+      const cs = state.cloudSync;
+      pill.classList.remove('connected', 'syncing', 'error');
+      if (mobBtn) mobBtn.classList.remove('btn-emerald', 'btn-amber', 'btn-crimson');
+
+      if (!cs.token) {
+        dot.style.background = 'var(--text-muted)';
+        txt.textContent = 'Облако: не подключено';
+        return;
+      }
+
+      if (cs.status === 'syncing') {
+        pill.classList.add('syncing');
+        dot.style.background = 'var(--amber)';
+        txt.textContent = 'Синхронизация...';
+        if (mobBtn) mobBtn.classList.add('btn-amber');
+      } else if (cs.status === 'error') {
+        pill.classList.add('error');
+        dot.style.background = 'var(--crimson)';
+        txt.textContent = navigator.onLine ? 'Облако: ошибка' : 'Облако: офлайн';
+        if (mobBtn) mobBtn.classList.add('btn-crimson');
+      } else {
+        pill.classList.add('connected');
+        dot.style.background = 'var(--emerald)';
+        const nameLabel = cs.username ? `@${cs.username}` : 'Аккаунт';
+        txt.textContent = `${nameLabel} · Облако`;
+        if (mobBtn) mobBtn.classList.add('btn-emerald');
+      }
+    }
+
+    function buildCloudSnapshotPayload() {
+      return {
+        app: 'FLASH_OLED_QUIZLET',
+        version: 4,
+        lastModifiedAt: state.lastModifiedAt || Date.now(),
+        subjects: state.subjects,
+        topics: state.topics,
+        decks: state.decks,
+        studyLog: state.studyLog,
+        sessionHistory: state.sessionHistory,
+        reminders: state.reminders
+      };
+    }
+
+    function applyCloudSnapshotPayload(parsed) {
+      if (!parsed || !Array.isArray(parsed.decks)) return false;
+      const res = ensureHierarchyIntegrity(parsed.subjects, parsed.topics, parsed.decks);
+      state.subjects = res.subjects;
+      state.topics = res.topics;
+      state.decks = res.decks;
+      if (parsed.studyLog && typeof parsed.studyLog === 'object') {
+        state.studyLog = parsed.studyLog;
+      }
+      if (Array.isArray(parsed.sessionHistory)) {
+        state.sessionHistory = parsed.sessionHistory;
+      }
+      if (parsed.reminders && typeof parsed.reminders === 'object') {
+        state.reminders = {
+          enabled: Boolean(parsed.reminders.enabled),
+          time: typeof parsed.reminders.time === 'string' ? parsed.reminders.time : '19:00',
+          lastNotifiedDate: parsed.reminders.lastNotifiedDate || null
+        };
+      }
+      state.lastModifiedAt = typeof parsed.lastModifiedAt === 'number' ? parsed.lastModifiedAt : Date.now();
+      state.subjects.forEach(s => {
+        if (state.expandedSubjects[s.id] === undefined) state.expandedSubjects[s.id] = true;
+      });
+      state.topics.forEach(t => {
+        if (state.expandedTopics[t.id] === undefined) state.expandedTopics[t.id] = true;
+      });
+      if (!getDeckById(state.activeDeckId)) {
+        state.activeDeckId = state.decks[0]?.id || null;
+      }
+      if (!getTopicById(state.activeTopicId)) {
+        state.activeTopicId = state.decks[0]?.topicId || state.topics[0]?.id || null;
+      }
+      if (!getSubjectById(state.activeSubjectId)) {
+        state.activeSubjectId = state.decks[0]?.subjectId || state.subjects[0]?.id || null;
+      }
+      saveState({ skipTouch: true, skipCloudPush: true });
+      return true;
+    }
+
+    async function githubApiRequest(path, token, options = {}) {
+      const res = await fetch(`https://api.github.com${path}`, {
+        method: options.method || 'GET',
+        headers: {
+          'Accept': 'application/vnd.github+json',
+          'Authorization': `Bearer ${token}`,
+          ...(options.body ? { 'Content-Type': 'application/json' } : {})
+        },
+        body: options.body ? JSON.stringify(options.body) : undefined
+      });
+      if (!res.ok) {
+        let msg = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.message) msg = errJson.message;
+        } catch (_) {}
+        throw new Error(msg);
+      }
+      return res.json();
+    }
+
+    async function findExistingFlashGist(token) {
+      const gists = await githubApiRequest('/gists?per_page=100', token);
+      if (!Array.isArray(gists)) return null;
+      return gists.find(g => g && g.files && g.files[CLOUD_GIST_FILENAME]) || null;
+    }
+
+    async function createFlashGist(token) {
+      const payload = buildCloudSnapshotPayload();
+      return githubApiRequest('/gists', token, {
+        method: 'POST',
+        body: {
+          description: 'FLASH Trainer — облачная база и прогресс (не удалять)',
+          public: false,
+          files: {
+            [CLOUD_GIST_FILENAME]: {
+              content: JSON.stringify(payload)
+            }
+          }
+        }
+      });
+    }
+
+    async function pushSnapshotToGist(token, gistId) {
+      const payload = buildCloudSnapshotPayload();
+      return githubApiRequest(`/gists/${gistId}`, token, {
+        method: 'PATCH',
+        body: {
+          files: {
+            [CLOUD_GIST_FILENAME]: {
+              content: JSON.stringify(payload)
+            }
+          }
+        }
+      });
+    }
+
+    async function readSnapshotFromGist(token, gistId) {
+      const gist = await githubApiRequest(`/gists/${gistId}`, token);
+      const file = gist?.files?.[CLOUD_GIST_FILENAME];
+      if (!file) return null;
+      let rawContent = file.content || '';
+      if (file.truncated && file.raw_url) {
+        const rawRes = await fetch(file.raw_url);
+        if (rawRes.ok) rawContent = await rawRes.text();
+      }
+      if (!rawContent) return null;
+      return JSON.parse(rawContent);
+    }
+
+    async function connectCloudAccount(rawToken) {
+      const token = String(rawToken || '').trim();
+      if (!token) {
+        throw new Error('Введите токен GitHub');
+      }
+
+      state.cloudSync.status = 'syncing';
+      state.cloudSync.lastError = '';
+      updateCloudSyncIndicator();
+
+      const user = await githubApiRequest('/user', token);
+      const existingGist = await findExistingFlashGist(token);
+
+      state.cloudSync.token = token;
+      state.cloudSync.username = user?.login || '';
+      state.cloudSync.avatarUrl = user?.avatar_url || '';
+
+      if (existingGist) {
+        state.cloudSync.gistId = existingGist.id;
+        const cloudData = await readSnapshotFromGist(token, existingGist.id);
+        const cloudTs = typeof cloudData?.lastModifiedAt === 'number' ? cloudData.lastModifiedAt : 0;
+        const localTs = state.lastModifiedAt || 0;
+
+        if (cloudData && (cloudTs >= localTs || localTs === 0)) {
+          applyCloudSnapshotPayload(cloudData);
+        } else {
+          await pushSnapshotToGist(token, existingGist.id);
+        }
+      } else {
+        const created = await createFlashGist(token);
+        state.cloudSync.gistId = created.id;
+      }
+
+      state.cloudSync.lastSyncedAt = Date.now();
+      state.cloudSync.status = 'idle';
+      state.cloudSync.lastError = '';
+      saveCloudSyncConfig();
+      updateCloudSyncIndicator();
+      render();
+      if (state.cloudSync.token) {
+        syncWithCloud({ direction: 'auto', silent: true });
+      }
+    }
+
+    async function syncWithCloud({ direction = 'auto', silent = false } = {}) {
+      const cs = state.cloudSync;
+      if (!cs.token || cloudSyncInFlight) return false;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        cs.status = 'error';
+        cs.lastError = 'Нет подключения к интернету';
+        updateCloudSyncIndicator();
+        return false;
+      }
+
+      cloudSyncInFlight = true;
+      cs.status = 'syncing';
+      cs.lastError = '';
+      updateCloudSyncIndicator();
+
+      try {
+        if (!cs.gistId) {
+          const existing = await findExistingFlashGist(cs.token);
+          if (existing) {
+            cs.gistId = existing.id;
+          } else {
+            const created = await createFlashGist(cs.token);
+            cs.gistId = created.id;
+            cs.lastSyncedAt = Date.now();
+            cs.status = 'idle';
+            saveCloudSyncConfig();
+            updateCloudSyncIndicator();
+            if (!silent) showToast('Облачная база создана', 'emerald');
+            return true;
+          }
+        }
+
+        if (direction === 'push') {
+          await pushSnapshotToGist(cs.token, cs.gistId);
+          if (!silent) showToast('Прогресс выгружен в облако', 'emerald');
+        } else if (direction === 'pull') {
+          const cloudData = await readSnapshotFromGist(cs.token, cs.gistId);
+          if (cloudData && applyCloudSnapshotPayload(cloudData)) {
+            render();
+            if (!silent) showToast('Прогресс загружен из облака', 'emerald');
+          }
+        } else {
+          const cloudData = await readSnapshotFromGist(cs.token, cs.gistId);
+          const cloudTs = typeof cloudData?.lastModifiedAt === 'number' ? cloudData.lastModifiedAt : 0;
+          const localTs = state.lastModifiedAt || 0;
+
+          if (cloudData && cloudTs > localTs) {
+            applyCloudSnapshotPayload(cloudData);
+            render();
+            if (!silent) showToast('Загружены свежие данные из облака', 'emerald');
+          } else if (localTs > cloudTs || !cloudData) {
+            await pushSnapshotToGist(cs.token, cs.gistId);
+            if (!silent) showToast('Синхронизировано с облаком', 'emerald');
+          } else if (!silent) {
+            showToast('Все данные уже актуальны', 'emerald');
+          }
+        }
+
+        cs.lastSyncedAt = Date.now();
+        cs.status = 'idle';
+        cs.lastError = '';
+        saveCloudSyncConfig();
+        updateCloudSyncIndicator();
+        return true;
+      } catch (err) {
+        console.error('Cloud sync error:', err);
+        cs.status = 'error';
+        cs.lastError = err.message || 'Ошибка сети';
+        updateCloudSyncIndicator();
+        if (!silent) showToast(`Ошибка синхронизации: ${cs.lastError}`, 'crimson');
+        return false;
+      } finally {
+        cloudSyncInFlight = false;
+      }
+    }
+
+    function scheduleCloudPush() {
+      if (!state.cloudSync.token) return;
+      if (cloudPushTimer) clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => {
+        cloudPushTimer = null;
+        syncWithCloud({ direction: 'auto', silent: true });
+      }, 2500);
+    }
+
+    function disconnectCloudAccount() {
+      if (cloudPushTimer) {
+        clearTimeout(cloudPushTimer);
+        cloudPushTimer = null;
+      }
+      state.cloudSync = {
+        token: '',
+        gistId: '',
+        username: '',
+        avatarUrl: '',
+        lastSyncedAt: null,
+        status: 'disconnected',
+        lastError: ''
+      };
+      saveCloudSyncConfig();
+      updateCloudSyncIndicator();
+      showToast('Облачный аккаунт отключён на этом устройстве');
+    }
+
+    function openCloudSyncModal() {
+      const cs = state.cloudSync;
+      const isConnected = Boolean(cs.token);
+
+      if (!isConnected) {
+        openModal({
+          title: 'Облачный аккаунт и синхронизация',
+          body: 'Подключите свой аккаунт GitHub один раз на ПК и один раз на телефоне. Устройство запомнит вход и будет автоматически синхронизировать карточки и прогресс через приватный GitHub Gist.',
+          extraHtml: `
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div style="background:var(--bg-secondary); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px; font-size:13px; color:var(--text-secondary); line-height:1.5;">
+                <strong style="color:var(--text-primary);">Как получить ключ доступа за 10 секунд:</strong><br/>
+                1. Нажмите кнопку ниже — откроется GitHub с уже отмеченным правом <code>gist</code>.<br/>
+                2. Нажмите <strong>Generate token</strong> внизу страницы и скопируйте токен.<br/>
+                3. Вставьте его сюда (и потом точно так же на телефоне).
+                <div style="margin-top:10px;">
+                  <a href="https://github.com/settings/tokens/new?scopes=gist&description=FLASH%20Trainer%20Sync" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="text-decoration:none;">
+                    Создать токен на GitHub ↗
+                  </a>
+                </div>
+              </div>
+
+              <div>
+                <label class="field-label" for="cloudTokenInput">Персональный токен GitHub (gist)</label>
+                <input type="password" class="input" id="cloudTokenInput" placeholder="ghp_... или github_pat_..." autocomplete="off" />
+              </div>
+              <div id="cloudModalError" style="display:none; color:var(--crimson); font-size:12.5px;"></div>
+            </div>
+          `,
+          actions: [
+            { label: 'Отмена' },
+            {
+              label: 'Подключить аккаунт',
+              className: 'btn-primary',
+              onClick: () => {
+                const inp = document.getElementById('cloudTokenInput');
+                const errBox = document.getElementById('cloudModalError');
+                const btn = document.querySelector('#modalActions .btn-primary');
+                const token = inp ? inp.value.trim() : '';
+                if (!token) {
+                  if (errBox) {
+                    errBox.textContent = 'Вставьте токен GitHub';
+                    errBox.style.display = 'block';
+                  }
+                  return false;
+                }
+                if (btn) {
+                  btn.disabled = true;
+                  btn.textContent = 'Подключение...';
+                }
+                connectCloudAccount(token)
+                  .then(() => {
+                    closeModal();
+                    showToast(`Аккаунт @${state.cloudSync.username || 'GitHub'} подключён!`, 'emerald');
+                  })
+                  .catch((err) => {
+                    state.cloudSync.status = 'error';
+                    state.cloudSync.lastError = err.message || 'Ошибка';
+                    updateCloudSyncIndicator();
+                    if (errBox) {
+                      errBox.textContent = `Ошибка: ${err.message || 'проверьте токен и права gist'}`;
+                      errBox.style.display = 'block';
+                    }
+                    if (btn) {
+                      btn.disabled = false;
+                      btn.textContent = 'Подключить аккаунт';
+                    }
+                  });
+                return false;
+              }
+            }
+          ]
+        });
+        setTimeout(() => document.getElementById('cloudTokenInput')?.focus(), 50);
+        return;
+      }
+
+      const lastSyncText = cs.lastSyncedAt ? formatDateTime(cs.lastSyncedAt) : 'Ещё не выполнялась';
+      openModal({
+        title: 'Облачный аккаунт',
+        body: 'Прогресс автоматически синхронизируется с вашим приватным хранилищем на GitHub после изменений и при открытии сайта.',
+        extraHtml: `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="sync-account-card">
+              ${cs.avatarUrl ? `<img src="${escapeHtml(cs.avatarUrl)}" class="sync-avatar" alt="Avatar" />` : `<div class="sync-avatar" style="display:flex;align-items:center;justify-content:center;font-weight:700;">G</div>`}
+              <div style="min-width:0; flex:1;">
+                <div style="font-weight:600; font-size:15px;">@${escapeHtml(cs.username || 'GitHub')}</div>
+                <div style="font-size:12px; color:var(--text-secondary);">Последняя синхронизация: ${escapeHtml(lastSyncText)}</div>
+                ${cs.lastError ? `<div style="font-size:12px; color:var(--crimson); margin-top:2px;">${escapeHtml(cs.lastError)}</div>` : ''}
+              </div>
+              <span class="badge ${cs.status === 'error' ? 'badge-crimson' : 'badge-emerald'}">${cs.status === 'error' ? 'Ошибка' : 'Активно'}</span>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button type="button" class="btn btn-sm" id="cloudPullBtn">↓ Загрузить с облака</button>
+              <button type="button" class="btn btn-sm" id="cloudPushBtn">↑ Отправить в облако</button>
+            </div>
+
+            <button type="button" class="btn btn-crimson btn-sm" id="cloudDisconnectBtn">Выйти на этом устройстве</button>
+          </div>
+        `,
+        actions: [
+          { label: 'Закрыть' },
+          {
+            label: 'Синхронизировать',
+            className: 'btn-primary',
+            onClick: () => {
+              syncWithCloud({ direction: 'auto', silent: false });
+            }
+          }
+        ]
+      });
+
+      document.getElementById('cloudPullBtn').onclick = async () => {
+        await syncWithCloud({ direction: 'pull', silent: false });
+        closeModal();
+      };
+
+      document.getElementById('cloudPushBtn').onclick = async () => {
+        await syncWithCloud({ direction: 'push', silent: false });
+        closeModal();
+      };
+
+      document.getElementById('cloudDisconnectBtn').onclick = () => {
+        disconnectCloudAccount();
+        closeModal();
+      };
     }
 
     /* ==========================================================================
@@ -5891,6 +6463,7 @@ A:
 
       updateReminderIndicator();
       updateOfflineIndicator();
+      updateCloudSyncIndicator();
 
       let totalDueNow = 0;
       let totalCardsAll = 0;
@@ -12820,6 +13393,7 @@ A:
 
     function initApp() {
       loadState();
+      loadCloudSyncConfig();
 
       document.getElementById('navHomeBtn').onclick = selectHome;
       document.getElementById('navAnalyticsBtn').onclick = selectAnalytics;
@@ -12830,6 +13404,8 @@ A:
 
       document.getElementById('sidebarReminderBtn').onclick = openRemindersModal;
       document.getElementById('mobileReminderBtn').onclick = openRemindersModal;
+      document.getElementById('sidebarCloudSyncBtn').onclick = openCloudSyncModal;
+      document.getElementById('mobileSyncBtn').onclick = openCloudSyncModal;
 
       document.getElementById('sidebarAddSubjectBtn').onclick = () => openCreateSubjectModal();
       document.getElementById('newDeckBtn').onclick = () => openEditor(null, null, null, 'manual');
@@ -12858,8 +13434,19 @@ A:
       };
       fileInput.onchange = (e) => handleJsonImportFile(e.target.files[0]);
 
-      window.addEventListener('online', updateOfflineIndicator);
-      window.addEventListener('offline', updateOfflineIndicator);
+      window.addEventListener('online', () => {
+        updateOfflineIndicator();
+        syncWithCloud({ direction: 'auto', silent: true });
+      });
+      window.addEventListener('offline', () => {
+        updateOfflineIndicator();
+        updateCloudSyncIndicator();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          syncWithCloud({ direction: 'auto', silent: true });
+        }
+      });
       document.addEventListener('keydown', handleGlobalKeydown);
 
       checkRemindersTick();
