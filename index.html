@@ -3522,7 +3522,7 @@
     }
   
     /* Dedicated hierarchy page and compact calendar */
-    .sidebar-hierarchy-panel { display:flex; flex-direction:column; min-height:0; }
+    .sidebar-hierarchy-panel { display:none; flex-direction:column; min-height:0; }
     .sidebar-hierarchy-panel.in-main-view { display:flex; width:100%; min-height:320px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:12px; }
     .sidebar-hierarchy-panel.in-main-view .sidebar-section-label { padding:4px 4px 12px; }
     .sidebar-hierarchy-panel.in-main-view .deck-list { overflow:visible; max-height:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); align-content:start; gap:8px; }
@@ -6584,8 +6584,9 @@ A:
 
       if (homeBtn) homeBtn.classList.toggle('active', state.view === 'home');
       if (homeDueBadge) {
-        homeDueBadge.textContent = totalDueNow;
-        homeDueBadge.className = totalDueNow > 0 ? 'badge badge-amber' : 'badge';
+        const plannedToday = buildDailyStudyPlan(62)[getLocalDateKey(now)]?.items.length || 0;
+        homeDueBadge.textContent = plannedToday;
+        homeDueBadge.className = plannedToday > 0 ? 'badge badge-amber' : 'badge';
       }
 
       const overallMasteryPct = totalCardsAll > 0 ? Math.round((masteredAll / totalCardsAll) * 100) : 0;
@@ -6822,7 +6823,7 @@ A:
         const details = [];
         if (todayPlan.reviews.length > 0) details.push(`повторений: <strong style="color:var(--amber);">${todayPlan.reviews.length}</strong>`);
         if (todayPlan.fresh.length > 0) details.push(`новых: <strong style="color:var(--text-primary);">${todayPlan.fresh.length}</strong>`);
-        const topicNames = [...new Set(todayPlan.topics.map(t => t.title))];
+        const topicNames = [...new Set(todayPlan.topics.map(t => [t.subjectTitle, t.title].filter(Boolean).join(' · ')))];
         if (topicNames.length) details.push(`темы: <strong>${topicNames.map(escapeHtml).join(', ')}</strong>`);
         heroStatusLine = `<span>Распределённая нагрузка на сегодня: ${details.join(' · ')}</span>`;
       } else {
@@ -7362,7 +7363,7 @@ A:
       for (let i = 0; i < days; i++) {
         const date = new Date(today);
         date.setDate(today.getDate() + i);
-        plan[dayKey(date)] = { date, reviews: [], fresh: [], items: [], topics: [] };
+        plan[dayKey(date)] = { date, reviews: [], fresh: [], items: [], topics: [], subjectIds: new Set() };
       }
 
       state.decks.forEach(deck => deck.cards.forEach(card => {
@@ -7374,23 +7375,23 @@ A:
         });
       }));
 
-      // Повторы, уже назначенные на будущие даты, не переносятся без необходимости.
-      // Если на конкретную дату приходится много повторов, они всё равно отображаются целиком.
+      // Сначала сохраняем уже назначенные будущие повторения.
       const futureReviews = all.filter(x => !isCardNew(x.card) &&
         Number(x.card.nextReviewAt) > nowTs && !x.card.mastered)
         .sort((a, b) => a.card.nextReviewAt - b.card.nextReviewAt);
       for (const item of futureReviews) {
         const dueDate = new Date(item.card.nextReviewAt);
         dueDate.setHours(0, 0, 0, 0);
-        const key = dayKey(dueDate);
-        if (plan[key]) {
-          plan[key].reviews.push(item);
-          plan[key].items.push(item);
+        const bucket = plan[dayKey(dueDate)];
+        if (bucket) {
+          bucket.reviews.push(item);
+          bucket.items.push(item);
+          bucket.subjectIds.add(item.subject?.id || `subject:${item.deck.subjectId || 'none'}`);
         }
       }
 
-      // Просроченные и новые карточки объединяются в тематические пакеты.
-      // Пакет темы назначается одному дню целиком; дни выбираются по наименьшей нагрузке.
+      // Неделимые пакеты: каждая тема назначается целиком, но в один день
+      // стараемся поставить материалы двух разных предметов.
       const topicGroups = new Map();
       for (const item of all) {
         const isOverdue = isCardScheduledDue(item.card, nowTs);
@@ -7402,10 +7403,9 @@ A:
             key: groupKey,
             title: item.topic?.title || item.deck.title || 'Без темы',
             subject: item.subject,
+            subjectId: item.subject?.id || `subject:${item.deck.subjectId || 'none'}`,
             topic: item.topic,
-            items: [],
-            reviews: [],
-            fresh: []
+            items: [], reviews: [], fresh: []
           });
         }
         const group = topicGroups.get(groupKey);
@@ -7419,27 +7419,54 @@ A:
       const distributionDays = Math.min(days, STUDY_DISTRIBUTION_HORIZON_DAYS);
 
       for (const group of groups) {
-        let bestOffset = 0;
-        let bestLoad = Infinity;
+        let bestKey = null;
+        let bestScore = Infinity;
+        const candidates = [];
         for (let offset = 0; offset < distributionDays; offset++) {
           const date = new Date(today);
           date.setDate(today.getDate() + offset);
-          const bucket = plan[dayKey(date)];
-          const load = bucket.items.length;
-          if (load < bestLoad) {
-            bestLoad = load;
-            bestOffset = offset;
+          const key = dayKey(date);
+          const bucket = plan[key];
+          const hasSubject = bucket.subjectIds.has(group.subjectId);
+          if (hasSubject || bucket.subjectIds.size < 2) {
+            candidates.push({ key, bucket, hasSubject, pairsSecondSubject: bucket.subjectIds.size === 1 && !hasSubject });
           }
         }
-        const assignedDate = new Date(today);
-        assignedDate.setDate(today.getDate() + bestOffset);
-        const bucket = plan[dayKey(assignedDate)];
+        // Если есть день только с одним другим предметом, сначала дополняем
+        // именно его: так в расписании действительно чередуются два предмета.
+        const pairCandidates = candidates.filter(x => x.pairsSecondSubject);
+        const preferredCandidates = pairCandidates.length ? pairCandidates : candidates;
+        for (const candidate of preferredCandidates) {
+          const sameSubjectPenalty = candidate.hasSubject && candidate.bucket.subjectIds.size === 1
+            ? group.items.length * 0.08 : 0;
+          const score = candidate.bucket.items.length + sameSubjectPenalty;
+          if (score < bestScore) {
+            bestScore = score;
+            bestKey = candidate.key;
+          }
+        }
+
+        // Если все дни в горизонте уже заняты двумя предметами, назначаем
+        // пакет на наименее загруженный день, не дробя тему.
+        if (!bestKey) {
+          for (let offset = 0; offset < distributionDays; offset++) {
+            const date = new Date(today);
+            date.setDate(today.getDate() + offset);
+            const key = dayKey(date);
+            const load = plan[key].items.length;
+            if (load < bestScore) { bestScore = load; bestKey = key; }
+          }
+        }
+
+        const bucket = plan[bestKey];
         bucket.reviews.push(...group.reviews);
         bucket.fresh.push(...group.fresh);
         bucket.items.push(...group.items);
+        bucket.subjectIds.add(group.subjectId);
         bucket.topics.push({
           title: group.title,
           subjectTitle: group.subject?.title || '',
+          subjectId: group.subjectId,
           reviewCount: group.reviews.length,
           freshCount: group.fresh.length,
           count: group.items.length
@@ -7468,7 +7495,7 @@ A:
         const bucket = plan[key];
         const topicGroups = {};
         (bucket?.items || []).forEach(item => {
-          const label = item.topic?.title || item.deck.title || 'Без темы';
+          const label = [item.subject?.title, item.topic?.title || item.deck.title || 'Без темы'].filter(Boolean).join(' · ');
           topicGroups[label] = (topicGroups[label] || 0) + 1;
         });
         const topicNames = Object.keys(topicGroups);
@@ -7504,10 +7531,10 @@ A:
       main.querySelectorAll('.calendar-cell[data-date]').forEach(btn => btn.onclick = () => {
         const bucket = plan[btn.dataset.date];
         if (!bucket || !bucket.items.length) return;
-        const labels = [...new Set(bucket.items.map(x => x.topic?.title || x.deck.title))];
+        const labels = [...new Set(bucket.items.map(x => [x.subject?.title, x.topic?.title || x.deck.title].filter(Boolean).join(' · ')))];
         openModal({
           title: new Date(`${btn.dataset.date}T12:00:00`).toLocaleDateString('ru-RU', { day:'numeric', month:'long' }),
-          body: `<p style="margin-bottom:10px;">${bucket.reviews.length} повторений · ${bucket.fresh.length} новых карточек</p><div class="upcoming-queue">${labels.map(label=>`<div class="upcoming-item"><strong>${escapeHtml(label)}</strong><span class="badge">${bucket.items.filter(x=>(x.topic?.title || x.deck.title)===label).length} карт.</span></div>`).join('')}</div>`,
+          body: `<p style="margin-bottom:10px;">${bucket.reviews.length} повторений · ${bucket.fresh.length} новых карточек</p><div class="upcoming-queue">${labels.map(label=>`<div class="upcoming-item"><strong>${escapeHtml(label)}</strong><span class="badge">${bucket.items.filter(x=>[x.subject?.title, x.topic?.title || x.deck.title].filter(Boolean).join(' · ')===label).length} карт.</span></div>`).join('')}</div>`,
           actions: [{label:'Закрыть'}]
         });
       });
