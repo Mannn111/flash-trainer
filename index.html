@@ -6810,8 +6810,9 @@ A:
         `;
       }).join('');
 
-      const dueCountToday = overview.todaySessionCount;
-      const estMinutes = overview.estimatedMinutes;
+      const todayPlan = buildDailyStudyPlan(62)[getLocalDateKey(now)] || { items: [], reviews: [], fresh: [], topics: [] };
+      const dueCountToday = todayPlan.items.length;
+      const estMinutes = estimateStudyMinutes(dueCountToday);
       const hasTodayWork = dueCountToday > 0;
 
       let heroStatusLine = '';
@@ -6819,10 +6820,11 @@ A:
         heroStatusLine = `<span>Создайте первый предмет, тему и блок или загрузите блоки по скрипту.</span>`;
       } else if (hasTodayWork) {
         const details = [];
-        if (overview.dueScheduledNow > 0) details.push(`по расписанию: <strong style="color:var(--amber);">${overview.dueScheduledNow}</strong>`);
-        if (overview.dueNewNow > 0) details.push(`новых: <strong style="color:var(--text-primary);">${overview.dueNewNow}</strong>`);
-        if (overview.dueNow === 0 && overview.dueLaterToday > 0) details.push(`подойдут сегодня: <strong style="color:var(--amber);">${overview.dueLaterToday}</strong>`);
-        heroStatusLine = `<span>В маршруте на сегодня: ${details.join(' · ')}</span>`;
+        if (todayPlan.reviews.length > 0) details.push(`повторений: <strong style="color:var(--amber);">${todayPlan.reviews.length}</strong>`);
+        if (todayPlan.fresh.length > 0) details.push(`новых: <strong style="color:var(--text-primary);">${todayPlan.fresh.length}</strong>`);
+        const topicNames = [...new Set(todayPlan.topics.map(t => t.title))];
+        if (topicNames.length) details.push(`темы: <strong>${topicNames.map(escapeHtml).join(', ')}</strong>`);
+        heroStatusLine = `<span>Распределённая нагрузка на сегодня: ${details.join(' · ')}</span>`;
       } else {
         const nextText = overview.nearestNextAt
           ? `Ближайшее повторение через <strong style="color: var(--emerald);">${formatTimeUntil(overview.nearestNextAt, now)}</strong>`
@@ -6904,7 +6906,7 @@ A:
                   <span class="hero-metric-val" style="color: ${hasTodayWork ? 'var(--amber)' : 'var(--emerald)'};">
                     ${dueCountToday} ${pluralRu(dueCountToday, 'карточка', 'карточки', 'карточек')}
                   </span>
-                  <span class="hero-metric-lbl">Точное число к повтору сегодня</span>
+                  <span class="hero-metric-lbl">Карточек в плане на сегодня</span>
                 </div>
                 <div class="hero-metric-box">
                   <span class="hero-metric-val">~${estMinutes} мин</span>
@@ -7345,16 +7347,24 @@ A:
        5B-2. VIEW: SESSION HISTORY LOG («ЖУРНАЛ ЗАНЯТИЙ»)
        ========================================================================== */
 
-    // Сбалансированный дневной план: просроченные карточки распределяются по дням,
-    // новые карточки добавляются отдельным небольшим лимитом.
-    const DAILY_REVIEW_LIMIT = 25;
-    const DAILY_NEW_LIMIT = 10;
+    // Планирование идёт целыми темами: карточки одной темы не разбрасываются по разным дням.
+    // Нет искусственного лимита на 10 новых карточек: размер занятия определяется размером темы.
+    const STUDY_DISTRIBUTION_HORIZON_DAYS = 30;
 
-    function buildDailyStudyPlan(days = 45) {
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
+    function buildDailyStudyPlan(days = 62) {
+      const nowTs = Date.now();
+      const today = new Date(nowTs);
+      today.setHours(0, 0, 0, 0);
       const plan = {};
       const all = [];
+      const dayKey = date => getLocalDateKey(date.getTime());
+
+      for (let i = 0; i < days; i++) {
+        const date = new Date(today);
+        date.setDate(today.getDate() + i);
+        plan[dayKey(date)] = { date, reviews: [], fresh: [], items: [], topics: [] };
+      }
+
       state.decks.forEach(deck => deck.cards.forEach(card => {
         ensureCardSrsFields(card);
         all.push({
@@ -7364,66 +7374,78 @@ A:
         });
       }));
 
-      const overdue = all.filter(x => isCardScheduledDue(x.card, Date.now()))
-        .sort((a, b) => (a.card.nextReviewAt || 0) - (b.card.nextReviewAt || 0));
-      const fresh = all.filter(x => isCardNew(x.card));
-
-      const dayKey = date => getLocalDateKey(date.getTime());
-      for (let i = 0; i < days; i++) {
-        const date = new Date(now);
-        date.setDate(now.getDate() + i);
-        plan[dayKey(date)] = { date, reviews: [], fresh: [], items: [] };
-      }
-
-      let cursor = 0;
-      for (const item of overdue) {
-        while (cursor < days) {
-          const bucket = plan[dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + cursor))];
-          if (bucket.reviews.length < DAILY_REVIEW_LIMIT) {
-            bucket.reviews.push(item);
-            bucket.items.push(item);
-            break;
-          }
-          cursor++;
-        }
-        if (cursor >= days) break;
-      }
-
-      // Уже назначенные будущие повторы остаются на своей дате, если дневной лимит позволяет.
+      // Повторы, уже назначенные на будущие даты, не переносятся без необходимости.
+      // Если на конкретную дату приходится много повторов, они всё равно отображаются целиком.
       const futureReviews = all.filter(x => !isCardNew(x.card) &&
-        Number(x.card.nextReviewAt) > Date.now() && !x.card.mastered)
+        Number(x.card.nextReviewAt) > nowTs && !x.card.mastered)
         .sort((a, b) => a.card.nextReviewAt - b.card.nextReviewAt);
       for (const item of futureReviews) {
         const dueDate = new Date(item.card.nextReviewAt);
         dueDate.setHours(0, 0, 0, 0);
-        let offset = Math.max(0, Math.round((dueDate - now) / 86400000));
-        while (offset < days) {
-          const date = new Date(now);
-          date.setDate(now.getDate() + offset);
-          const bucket = plan[dayKey(date)];
-          if (bucket.reviews.length < DAILY_REVIEW_LIMIT) {
-            bucket.reviews.push(item);
-            bucket.items.push(item);
-            break;
-          }
-          offset++;
+        const key = dayKey(dueDate);
+        if (plan[key]) {
+          plan[key].reviews.push(item);
+          plan[key].items.push(item);
         }
       }
 
-      cursor = 0;
-      for (const item of fresh) {
-        while (cursor < days) {
-          const bucket = plan[dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + cursor))];
-          if (bucket.fresh.length < DAILY_NEW_LIMIT &&
-              bucket.reviews.length + bucket.fresh.length < DAILY_REVIEW_LIMIT + DAILY_NEW_LIMIT) {
-            bucket.fresh.push(item);
-            bucket.items.push(item);
-            break;
-          }
-          cursor++;
+      // Просроченные и новые карточки объединяются в тематические пакеты.
+      // Пакет темы назначается одному дню целиком; дни выбираются по наименьшей нагрузке.
+      const topicGroups = new Map();
+      for (const item of all) {
+        const isOverdue = isCardScheduledDue(item.card, nowTs);
+        const isFresh = isCardNew(item.card);
+        if (!isOverdue && !isFresh) continue;
+        const groupKey = item.topic?.id || `deck:${item.deck.id}`;
+        if (!topicGroups.has(groupKey)) {
+          topicGroups.set(groupKey, {
+            key: groupKey,
+            title: item.topic?.title || item.deck.title || 'Без темы',
+            subject: item.subject,
+            topic: item.topic,
+            items: [],
+            reviews: [],
+            fresh: []
+          });
         }
-        if (cursor >= days) break;
+        const group = topicGroups.get(groupKey);
+        group.items.push(item);
+        if (isOverdue) group.reviews.push(item);
+        else group.fresh.push(item);
       }
+
+      const groups = [...topicGroups.values()].sort((a, b) =>
+        b.items.length - a.items.length || a.title.localeCompare(b.title, 'ru'));
+      const distributionDays = Math.min(days, STUDY_DISTRIBUTION_HORIZON_DAYS);
+
+      for (const group of groups) {
+        let bestOffset = 0;
+        let bestLoad = Infinity;
+        for (let offset = 0; offset < distributionDays; offset++) {
+          const date = new Date(today);
+          date.setDate(today.getDate() + offset);
+          const bucket = plan[dayKey(date)];
+          const load = bucket.items.length;
+          if (load < bestLoad) {
+            bestLoad = load;
+            bestOffset = offset;
+          }
+        }
+        const assignedDate = new Date(today);
+        assignedDate.setDate(today.getDate() + bestOffset);
+        const bucket = plan[dayKey(assignedDate)];
+        bucket.reviews.push(...group.reviews);
+        bucket.fresh.push(...group.fresh);
+        bucket.items.push(...group.items);
+        bucket.topics.push({
+          title: group.title,
+          subjectTitle: group.subject?.title || '',
+          reviewCount: group.reviews.length,
+          freshCount: group.fresh.length,
+          count: group.items.length
+        });
+      }
+
       return plan;
     }
 
@@ -7455,12 +7477,12 @@ A:
         cells.push(`
           <button class="calendar-cell ${isToday ? 'today' : ''} ${count ? 'has-work' : ''}" data-date="${key}">
             <span class="calendar-day-number">${day}</span>
-            ${count ? `<span class="calendar-count">${count} карт.</span><span class="calendar-topic">${escapeHtml(topicNames.slice(0, 2).join(', '))}${topicNames.length > 2 ? ` +${topicNames.length - 2}` : ''}</span>` : '<span class="calendar-no-work">—</span>'}
+            ${count ? `<span class="calendar-count">${count} карт.</span><span class="calendar-topic">${escapeHtml(topicNames.join(', '))}</span>` : '<span class="calendar-no-work">—</span>'}
           </button>`);
       }
       main.innerHTML = `
         <section class="analytics-header">
-          <div><h1>Календарь занятий</h1><p>План показывает темы и объём занятий на каждый день: будущие повторы сохраняют дату, а просроченные и новые карточки распределяются по свободным дням.</p></div>
+          <div><h1>Календарь занятий</h1><p>План распределяет просроченные и новые карточки целыми темами на ближайшие 30 дней. Уже назначенные будущие повторы остаются на своих датах. Размер занятия зависит от размера темы — искусственного лимита на число карточек нет.</p></div>
           <div class="calendar-month-controls">
             <button class="btn btn-sm" id="calendarPrevBtn">←</button>
             <strong>${monthName}</strong>
@@ -7473,7 +7495,7 @@ A:
           <div class="calendar-grid">${cells.join('')}</div>
         </section>
         <section class="dashboard-card" style="margin-top:16px;">
-          <div class="dashboard-card-header"><div><div class="dashboard-card-title">Нагрузка на день</div><div class="dashboard-card-sub">Лимит: до ${DAILY_REVIEW_LIMIT} повторений и ${DAILY_NEW_LIMIT} новых карточек</div></div></div>
+          <div class="dashboard-card-header"><div><div class="dashboard-card-title">Нагрузка на день</div><div class="dashboard-card-sub">Темы не дробятся: каждая тема назначается одному дню целиком. Нагрузка выравнивается по числу карточек.</div></div></div>
           <div class="calendar-legend"><span><i class="calendar-dot review"></i> Повторение</span><span><i class="calendar-dot fresh"></i> Новые карточки</span><span>Пустые дни автоматически заполняются очередью</span></div>
         </section>`;
       document.getElementById('calendarPrevBtn').onclick = () => { state.calendarMonthOffset--; renderCalendarView(); };
