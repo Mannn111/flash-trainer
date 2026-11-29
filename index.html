@@ -3520,7 +3520,30 @@
         flex-direction: column;
       }
     }
-  </style>
+  
+    /* Dedicated hierarchy page and compact calendar */
+    .sidebar-hierarchy-panel { display:flex; flex-direction:column; min-height:0; }
+    .sidebar-hierarchy-panel.in-main-view { display:flex; width:100%; min-height:320px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:12px; }
+    .sidebar-hierarchy-panel.in-main-view .sidebar-section-label { padding:4px 4px 12px; }
+    .sidebar-hierarchy-panel.in-main-view .deck-list { overflow:visible; max-height:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); align-content:start; gap:8px; }
+    .calendar-panel { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:14px; }
+    .calendar-month-controls { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+    .calendar-weekdays,.calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+    .calendar-weekdays { margin-bottom:6px; color:var(--text-muted); font-size:11px; text-align:center; }
+    .calendar-cell { min-width:0; min-height:104px; padding:8px; border:1px solid var(--border); border-radius:9px; background:var(--bg-secondary); text-align:left; display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
+    button.calendar-cell:hover { border-color:var(--border-strong); background:var(--bg-hover); }
+    .calendar-cell.today { border-color:var(--accent-white); }
+    .calendar-cell.has-work { background:rgba(255,255,255,.045); }
+    .calendar-empty { background:transparent; border-color:transparent; }
+    .calendar-day-number { font-weight:700; font-size:13px; }
+    .calendar-count { font-size:11px; color:var(--emerald); font-weight:600; }
+    .calendar-topic { color:var(--text-secondary); font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+    .calendar-no-work { color:var(--text-muted); font-size:12px; }
+    .calendar-legend { display:flex; gap:18px; flex-wrap:wrap; color:var(--text-secondary); font-size:12px; }
+    .calendar-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
+    .calendar-dot.review { background:var(--amber); } .calendar-dot.fresh { background:var(--emerald); }
+    @media(max-width:700px) { .calendar-cell { min-height:76px; padding:5px; } .calendar-topic { display:none; } .calendar-count { font-size:10px; } .sidebar-hierarchy-panel.in-main-view .deck-list { grid-template-columns:1fr; } }
+</style>
 </head>
 <body>
 
@@ -3599,6 +3622,18 @@
           <span class="badge" id="sidebarAnalyticsMasteryBadge">0%</span>
         </button>
 
+        <button class="home-nav-btn" id="navCalendarBtn">
+          <span class="home-nav-btn-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span>Календарь</span>
+          </span>
+        </button>
+        <button class="home-nav-btn" id="navHierarchyBtn">
+          <span class="home-nav-btn-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M6.5 9v4h11v2M17.5 13v2"/></svg>
+            <span>Предметы, темы и блоки</span>
+          </span>
+        </button>
         <button class="home-nav-btn" id="navHistoryBtn">
           <span class="home-nav-btn-left">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -3608,12 +3643,13 @@
         </button>
       </div>
 
-      <div class="sidebar-section-label">
-        <span>Предметы, темы и блоки</span>
-        <button class="btn btn-xs" id="sidebarAddSubjectBtn" title="Создать новый предмет">+ Предмет</button>
+      <div class="sidebar-hierarchy-panel" id="sidebarHierarchyPanel">
+        <div class="sidebar-section-label">
+          <span>Предметы, темы и блоки</span>
+          <button class="btn btn-xs" id="sidebarAddSubjectBtn" title="Создать новый предмет">+ Предмет</button>
+        </div>
+        <nav class="deck-list" id="deckList"></nav>
       </div>
-
-      <nav class="deck-list" id="deckList"></nav>
 
       <div class="sidebar-footer">
         <button class="cloud-sync-pill" id="sidebarCloudSyncBtn" title="Подключить облачный аккаунт (GitHub Gist) для синхронизации между ПК и телефоном">
@@ -4920,6 +4956,7 @@ A:
       globalSearch: '',
       deckCardSearch: '',
       historyModeFilter: 'all',
+      calendarMonthOffset: 0,
 
       analytics: {
         periodDays: 7 // 7 | 30
@@ -6559,6 +6596,8 @@ A:
       }
 
       if (historyBtn) historyBtn.classList.toggle('active', state.view === 'history');
+      document.getElementById('navCalendarBtn')?.classList.toggle('active', state.view === 'calendar');
+      document.getElementById('navHierarchyBtn')?.classList.toggle('active', state.view === 'hierarchy');
       if (historyCountBadge) {
         historyCountBadge.textContent = (state.sessionHistory || []).length;
       }
@@ -7305,6 +7344,173 @@ A:
     /* ==========================================================================
        5B-2. VIEW: SESSION HISTORY LOG («ЖУРНАЛ ЗАНЯТИЙ»)
        ========================================================================== */
+
+    // Сбалансированный дневной план: просроченные карточки распределяются по дням,
+    // новые карточки добавляются отдельным небольшим лимитом.
+    const DAILY_REVIEW_LIMIT = 25;
+    const DAILY_NEW_LIMIT = 10;
+
+    function buildDailyStudyPlan(days = 45) {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const plan = {};
+      const all = [];
+      state.decks.forEach(deck => deck.cards.forEach(card => {
+        ensureCardSrsFields(card);
+        all.push({
+          card, deck,
+          topic: getTopicById(deck.topicId),
+          subject: getSubjectById(deck.subjectId)
+        });
+      }));
+
+      const overdue = all.filter(x => isCardScheduledDue(x.card, Date.now()))
+        .sort((a, b) => (a.card.nextReviewAt || 0) - (b.card.nextReviewAt || 0));
+      const fresh = all.filter(x => isCardNew(x.card));
+
+      const dayKey = date => getLocalDateKey(date.getTime());
+      for (let i = 0; i < days; i++) {
+        const date = new Date(now);
+        date.setDate(now.getDate() + i);
+        plan[dayKey(date)] = { date, reviews: [], fresh: [], items: [] };
+      }
+
+      let cursor = 0;
+      for (const item of overdue) {
+        while (cursor < days) {
+          const bucket = plan[dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + cursor))];
+          if (bucket.reviews.length < DAILY_REVIEW_LIMIT) {
+            bucket.reviews.push(item);
+            bucket.items.push(item);
+            break;
+          }
+          cursor++;
+        }
+        if (cursor >= days) break;
+      }
+
+      // Уже назначенные будущие повторы остаются на своей дате, если дневной лимит позволяет.
+      const futureReviews = all.filter(x => !isCardNew(x.card) &&
+        Number(x.card.nextReviewAt) > Date.now() && !x.card.mastered)
+        .sort((a, b) => a.card.nextReviewAt - b.card.nextReviewAt);
+      for (const item of futureReviews) {
+        const dueDate = new Date(item.card.nextReviewAt);
+        dueDate.setHours(0, 0, 0, 0);
+        let offset = Math.max(0, Math.round((dueDate - now) / 86400000));
+        while (offset < days) {
+          const date = new Date(now);
+          date.setDate(now.getDate() + offset);
+          const bucket = plan[dayKey(date)];
+          if (bucket.reviews.length < DAILY_REVIEW_LIMIT) {
+            bucket.reviews.push(item);
+            bucket.items.push(item);
+            break;
+          }
+          offset++;
+        }
+      }
+
+      cursor = 0;
+      for (const item of fresh) {
+        while (cursor < days) {
+          const bucket = plan[dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + cursor))];
+          if (bucket.fresh.length < DAILY_NEW_LIMIT &&
+              bucket.reviews.length + bucket.fresh.length < DAILY_REVIEW_LIMIT + DAILY_NEW_LIMIT) {
+            bucket.fresh.push(item);
+            bucket.items.push(item);
+            break;
+          }
+          cursor++;
+        }
+        if (cursor >= days) break;
+      }
+      return plan;
+    }
+
+    function renderCalendarView() {
+      const main = document.getElementById('mainView');
+      const plan = buildDailyStudyPlan(62);
+      const now = new Date();
+      const month = new Date(now.getFullYear(), now.getMonth() + (state.calendarMonthOffset || 0), 1);
+      const year = month.getFullYear();
+      const monthIndex = month.getMonth();
+      const firstWeekday = (month.getDay() + 6) % 7;
+      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+      const monthName = month.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+      const todayKey = getLocalDateKey(Date.now());
+      const cells = [];
+      for (let i = 0; i < firstWeekday; i++) cells.push('<div class="calendar-cell calendar-empty"></div>');
+      for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(year, monthIndex, day);
+        const key = getLocalDateKey(date.getTime());
+        const bucket = plan[key];
+        const topicGroups = {};
+        (bucket?.items || []).forEach(item => {
+          const label = item.topic?.title || item.deck.title || 'Без темы';
+          topicGroups[label] = (topicGroups[label] || 0) + 1;
+        });
+        const topicNames = Object.keys(topicGroups);
+        const isToday = key === todayKey;
+        const count = bucket?.items.length || 0;
+        cells.push(`
+          <button class="calendar-cell ${isToday ? 'today' : ''} ${count ? 'has-work' : ''}" data-date="${key}">
+            <span class="calendar-day-number">${day}</span>
+            ${count ? `<span class="calendar-count">${count} карт.</span><span class="calendar-topic">${escapeHtml(topicNames.slice(0, 2).join(', '))}${topicNames.length > 2 ? ` +${topicNames.length - 2}` : ''}</span>` : '<span class="calendar-no-work">—</span>'}
+          </button>`);
+      }
+      main.innerHTML = `
+        <section class="analytics-header">
+          <div><h1>Календарь занятий</h1><p>План показывает темы и объём занятий на каждый день: будущие повторы сохраняют дату, а просроченные и новые карточки распределяются по свободным дням.</p></div>
+          <div class="calendar-month-controls">
+            <button class="btn btn-sm" id="calendarPrevBtn">←</button>
+            <strong>${monthName}</strong>
+            <button class="btn btn-sm" id="calendarNextBtn">→</button>
+            <button class="btn btn-sm" id="calendarTodayBtn">Сегодня</button>
+          </div>
+        </section>
+        <section class="calendar-panel">
+          <div class="calendar-weekdays">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>`<div>${x}</div>`).join('')}</div>
+          <div class="calendar-grid">${cells.join('')}</div>
+        </section>
+        <section class="dashboard-card" style="margin-top:16px;">
+          <div class="dashboard-card-header"><div><div class="dashboard-card-title">Нагрузка на день</div><div class="dashboard-card-sub">Лимит: до ${DAILY_REVIEW_LIMIT} повторений и ${DAILY_NEW_LIMIT} новых карточек</div></div></div>
+          <div class="calendar-legend"><span><i class="calendar-dot review"></i> Повторение</span><span><i class="calendar-dot fresh"></i> Новые карточки</span><span>Пустые дни автоматически заполняются очередью</span></div>
+        </section>`;
+      document.getElementById('calendarPrevBtn').onclick = () => { state.calendarMonthOffset--; renderCalendarView(); };
+      document.getElementById('calendarNextBtn').onclick = () => { state.calendarMonthOffset++; renderCalendarView(); };
+      document.getElementById('calendarTodayBtn').onclick = () => { state.calendarMonthOffset = 0; renderCalendarView(); };
+      main.querySelectorAll('.calendar-cell[data-date]').forEach(btn => btn.onclick = () => {
+        const bucket = plan[btn.dataset.date];
+        if (!bucket || !bucket.items.length) return;
+        const labels = [...new Set(bucket.items.map(x => x.topic?.title || x.deck.title))];
+        openModal({
+          title: new Date(`${btn.dataset.date}T12:00:00`).toLocaleDateString('ru-RU', { day:'numeric', month:'long' }),
+          body: `<p style="margin-bottom:10px;">${bucket.reviews.length} повторений · ${bucket.fresh.length} новых карточек</p><div class="upcoming-queue">${labels.map(label=>`<div class="upcoming-item"><strong>${escapeHtml(label)}</strong><span class="badge">${bucket.items.filter(x=>(x.topic?.title || x.deck.title)===label).length} карт.</span></div>`).join('')}</div>`,
+          actions: [{label:'Закрыть'}]
+        });
+      });
+    }
+
+    function renderHierarchyView() {
+      const main = document.getElementById('mainView');
+      const panel = document.getElementById('sidebarHierarchyPanel');
+      main.innerHTML = `<section class="analytics-header"><div><h1>Предметы, темы и блоки</h1><p>Структура учебных материалов вынесена отдельно, чтобы не перегружать основную навигацию.</p></div></section><div id="hierarchyPageMount"></div>`;
+      const mount = document.getElementById('hierarchyPageMount');
+      if (panel && mount) {
+        panel.classList.add('in-main-view');
+        mount.appendChild(panel);
+      }
+    }
+
+    function restoreHierarchyPanel() {
+      const panel = document.getElementById('sidebarHierarchyPanel');
+      const footer = document.querySelector('.sidebar-footer');
+      if (panel && footer && panel.parentElement !== footer.parentElement) {
+        panel.classList.remove('in-main-view');
+        footer.parentElement.insertBefore(panel, footer);
+      }
+    }
+
     function renderHistoryView() {
       const main = document.getElementById('mainView');
       const allHistory = Array.isArray(state.sessionHistory) ? state.sessionHistory : [];
@@ -8966,11 +9172,16 @@ A:
           return (a.nextReviewAt ?? now) - (b.nextReviewAt ?? now);
         });
       } else {
-        const scheduledDue = poolCards
-          .filter(c => isCardScheduledDue(c, now))
-          .sort((a, b) => a.nextReviewAt - b.nextReviewAt);
-        const newCards = poolCards.filter(c => isCardNew(c));
-        selectedCards = [...scheduledDue, ...newCards];
+        const dailyPlan = buildDailyStudyPlan(62);
+        const todayBucket = dailyPlan[getLocalDateKey(now)];
+        const allowedIds = new Set((todayBucket?.items || []).map(x => x.card.id));
+        selectedCards = poolCards.filter(c => allowedIds.has(c.id))
+          .sort((a, b) => {
+            const aDue = isCardScheduledDue(a, now) ? 0 : 1;
+            const bDue = isCardScheduledDue(b, now) ? 0 : 1;
+            if (aDue !== bDue) return aDue - bDue;
+            return (a.nextReviewAt || 0) - (b.nextReviewAt || 0);
+          });
       }
 
       if (selectedCards.length === 0) {
@@ -13387,10 +13598,13 @@ A:
        14. GLOBAL RENDER, KEYBOARD SHORTCUTS, LIVE SRS/REMINDER LOOP & INIT
        ========================================================================== */
     function render() {
+      if (state.view !== 'hierarchy') restoreHierarchyPanel();
       renderSidebar();
       if (state.view === 'home') renderHomeView();
       else if (state.view === 'analytics') renderAnalyticsView();
       else if (state.view === 'history') renderHistoryView();
+      else if (state.view === 'calendar') renderCalendarView();
+      else if (state.view === 'hierarchy') renderHierarchyView();
       else if (state.view === 'subject') renderSubjectView();
       else if (state.view === 'topic') renderTopicView();
       else if (state.view === 'deck') renderDeckView();
@@ -13488,6 +13702,8 @@ A:
       document.getElementById('navHomeBtn').onclick = selectHome;
       document.getElementById('navAnalyticsBtn').onclick = selectAnalytics;
       document.getElementById('navHistoryBtn').onclick = selectHistory;
+      document.getElementById('navCalendarBtn').onclick = () => navigate('calendar');
+      document.getElementById('navHierarchyBtn').onclick = () => navigate('hierarchy');
       document.getElementById('sidebarBrandBtn').onclick = selectHome;
       document.getElementById('mobileBrandBtn').onclick = selectHome;
       document.getElementById('mobileHomeBtn').onclick = selectHome;
