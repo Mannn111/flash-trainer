@@ -2464,73 +2464,6 @@
       cursor: pointer;
       user-select: none;
       touch-action: pan-y;
-      position: relative;
-    }
-
-    .flashcard-swipe-wrap {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      will-change: transform, opacity;
-      transform-origin: 50% 80%;
-    }
-
-    .flashcard-swipe-wrap.swipe-enter {
-      animation: swipeCardEnter 220ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    @keyframes swipeCardEnter {
-      from {
-        opacity: 0;
-        transform: scale(0.96) translateY(10px);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-      }
-    }
-
-    .swipe-stamp {
-      position: absolute;
-      top: 22px;
-      z-index: 15;
-      padding: 8px 16px;
-      border-radius: 10px;
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      pointer-events: none;
-      opacity: 0;
-      border: 2px solid transparent;
-      backdrop-filter: blur(6px);
-      transition: opacity 80ms linear;
-    }
-
-    .swipe-stamp.right {
-      left: 20px;
-      color: var(--emerald);
-      background: rgba(16, 185, 129, 0.16);
-      border-color: var(--emerald);
-      transform: rotate(-8deg);
-    }
-
-    .swipe-stamp.left {
-      right: 20px;
-      color: var(--crimson);
-      background: rgba(239, 68, 68, 0.16);
-      border-color: var(--crimson);
-      transform: rotate(8deg);
-    }
-
-    .flashcard-swipe-wrap[data-swipe-dir="right"] .flashcard-face {
-      border-color: var(--emerald);
-      box-shadow: 0 0 0 1px var(--emerald-border), 0 12px 32px rgba(16, 185, 129, 0.14);
-    }
-
-    .flashcard-swipe-wrap[data-swipe-dir="left"] .flashcard-face {
-      border-color: var(--crimson);
-      box-shadow: 0 0 0 1px var(--crimson-border), 0 12px 32px rgba(239, 68, 68, 0.14);
     }
 
     .flashcard-inner {
@@ -3590,240 +3523,26 @@
   
     /* Dedicated hierarchy page and compact calendar */
     .sidebar-hierarchy-panel { display:none; flex-direction:column; min-height:0; }
-
-    .hierarchy-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-
-    .hierarchy-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .hierarchy-subj-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      transition: border-color var(--transition-fast);
-    }
-
-    .hierarchy-subj-card.expanded {
-      border-color: var(--border-strong);
-    }
-
-    .hierarchy-subj-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 16px;
-      cursor: pointer;
-      transition: background var(--transition-fast);
-    }
-
-    .hierarchy-subj-head:hover {
-      background: var(--bg-hover);
-    }
-
-    .hierarchy-head-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .hierarchy-chevron {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-secondary);
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-      transition: transform var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
-    }
-
-    .hierarchy-chevron.expanded svg {
-      transform: rotate(90deg);
-    }
-
-    .hierarchy-title-col {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .hierarchy-subj-title {
-      font-size: 15.5px;
-      font-weight: 600;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .hierarchy-meta-line {
-      font-size: 12px;
-      color: var(--text-secondary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 2px;
-    }
-
-    .hierarchy-head-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-      flex-wrap: wrap;
-    }
-
-    .hierarchy-topics-wrap {
-      border-top: 1px solid var(--border);
-      background: var(--bg-secondary);
-      padding: 10px 14px 14px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .hierarchy-topic-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-    }
-
-    .hierarchy-topic-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 11px 13px;
-      cursor: pointer;
-      transition: background var(--transition-fast);
-    }
-
-    .hierarchy-topic-head:hover {
-      background: var(--bg-hover);
-    }
-
-    .hierarchy-topic-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .hierarchy-decks-wrap {
-      border-top: 1px solid var(--border);
-      padding: 10px 12px 12px;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
-      gap: 9px;
-      background: rgba(0, 0, 0, 0.28);
-    }
-
-    .hierarchy-deck-tile {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 11px 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-      cursor: pointer;
-      transition: border-color var(--transition-fast), background var(--transition-fast);
-    }
-
-    .hierarchy-deck-tile:hover {
-      border-color: var(--border-strong);
-      background: var(--bg-hover);
-    }
-
-    .hierarchy-deck-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .hierarchy-deck-title {
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--text-primary);
-      line-height: 1.3;
-      word-break: break-word;
-    }
-
-    .hierarchy-deck-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 11.5px;
-      color: var(--text-secondary);
-    }
-
+    .sidebar-hierarchy-panel.in-main-view { display:flex; width:100%; min-height:320px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:12px; }
+    .sidebar-hierarchy-panel.in-main-view .sidebar-section-label { padding:4px 4px 12px; }
+    .sidebar-hierarchy-panel.in-main-view .deck-list { overflow:visible; max-height:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); align-content:start; gap:8px; }
     .calendar-panel { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:14px; }
     .calendar-month-controls { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
     .calendar-weekdays,.calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
     .calendar-weekdays { margin-bottom:6px; color:var(--text-muted); font-size:11px; text-align:center; }
-    .calendar-cell { min-width:0; min-height:86px; padding:8px; border:1px solid var(--border); border-radius:10px; background:var(--bg-secondary); text-align:left; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:6px; transition:border-color var(--transition-fast), background var(--transition-fast); }
+    .calendar-cell { min-width:0; min-height:104px; padding:8px; border:1px solid var(--border); border-radius:9px; background:var(--bg-secondary); text-align:left; display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
     button.calendar-cell:hover { border-color:var(--border-strong); background:var(--bg-hover); }
     .calendar-cell.today { border-color:var(--accent-white); }
     .calendar-cell.has-work { background:rgba(255,255,255,.045); }
-    .calendar-cell.has-reviews { border-color:var(--amber-border); }
-    .calendar-empty { background:transparent; border-color:transparent; min-height:86px; }
-    .calendar-cell-head { width:100%; display:flex; align-items:center; justify-content:space-between; gap:4px; }
-    .calendar-day-number { font-weight:700; font-size:13px; color:var(--text-primary); }
-    .calendar-cell-body { width:100%; display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
-    .calendar-count { font-size:12px; color:var(--text-primary); font-weight:600; font-family:var(--font-mono); }
-    .calendar-review-badge { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:600; color:var(--amber); background:var(--amber-bg); border:1px solid var(--amber-border); border-radius:999px; padding:2px 6px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .calendar-fresh-badge { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:600; color:var(--emerald); background:var(--emerald-bg); border:1px solid var(--emerald-border); border-radius:999px; padding:2px 6px; }
+    .calendar-empty { background:transparent; border-color:transparent; }
+    .calendar-day-number { font-weight:700; font-size:13px; }
+    .calendar-count { font-size:11px; color:var(--emerald); font-weight:600; }
+    .calendar-topic { color:var(--text-secondary); font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
     .calendar-no-work { color:var(--text-muted); font-size:12px; }
     .calendar-legend { display:flex; gap:18px; flex-wrap:wrap; color:var(--text-secondary); font-size:12px; }
     .calendar-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
     .calendar-dot.review { background:var(--amber); } .calendar-dot.fresh { background:var(--emerald); }
-
-    .cal-modal-topics { display:flex; flex-direction:column; gap:8px; }
-    .cal-modal-topic-card { background:var(--bg-secondary); border:1px solid var(--border); border-radius:var(--radius-md); padding:10px 12px; display:flex; flex-direction:column; gap:8px; transition:border-color var(--transition-fast), background var(--transition-fast); }
-    .cal-modal-topic-card.clickable { cursor:pointer; }
-    .cal-modal-topic-card.clickable:hover { border-color:var(--border-strong); background:var(--bg-hover); }
-    .cal-modal-topic-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-    .cal-modal-topic-info { min-width:0; flex:1; }
-    .cal-modal-topic-subj { font-size:11px; color:var(--text-muted); }
-    .cal-modal-topic-title { font-size:14px; font-weight:600; color:var(--text-primary); }
-    .cal-modal-topic-badges { display:flex; align-items:center; gap:5px; flex-wrap:wrap; flex-shrink:0; }
-    .cal-modal-blocks-list { display:flex; flex-direction:column; gap:5px; padding-top:6px; border-top:1px solid var(--border); }
-    .cal-modal-block-btn { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px; border-radius:var(--radius-sm); background:var(--bg-card); border:1px solid var(--border); font-size:12.5px; text-align:left; transition:border-color var(--transition-fast), background var(--transition-fast); }
-    .cal-modal-block-btn:hover { border-color:var(--accent-white); background:var(--bg-hover); }
-
-    @media(max-width:700px) {
-      .calendar-cell, .calendar-empty { min-height:70px; padding:5px; }
-      .calendar-count { font-size:11px; }
-      .calendar-review-badge, .calendar-fresh-badge { font-size:9.5px; padding:1px 5px; }
-      .hierarchy-subj-head { flex-wrap:wrap; padding:12px; }
-      .hierarchy-head-actions { width:100%; justify-content:flex-end; }
-      .hierarchy-topics-wrap { padding:8px 10px 10px 12px; }
-      .hierarchy-topic-head { flex-wrap:wrap; }
-      .hierarchy-decks-wrap { grid-template-columns:1fr; }
-    }
+    @media(max-width:700px) { .calendar-cell { min-height:76px; padding:5px; } .calendar-topic { display:none; } .calendar-count { font-size:10px; } .sidebar-hierarchy-panel.in-main-view .deck-list { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -4324,92 +4043,6 @@ A:
      * Автоматическая миграция и валидация строгой 4-уровневой вложенности:
      * Предмет -> Тема -> Блок (Колода) -> Карточки.
      */
-    const HISTORY_SOCIAL_SUBJECT_TITLE = 'История и обществознание';
-
-    function isHistorySocialSubjectTitle(title) {
-      const norm = String(title || '').trim().toLowerCase().replace(/\s+/g, ' ');
-      if (!norm) return false;
-      return (
-        /^истори[яи](\b|\s|$)/.test(norm) ||
-        /^всеобщая\s+истори/.test(norm) ||
-        /^обществознан/.test(norm) ||
-        /^общество(\b|\s|$)/.test(norm) ||
-        /^ист\s*[\+\/и]\s*общ/.test(norm)
-      );
-    }
-
-    function normalizeSubjectTitleForMerge(title) {
-      const clean = String(title || '').trim();
-      return isHistorySocialSubjectTitle(clean) ? HISTORY_SOCIAL_SUBJECT_TITLE : clean;
-    }
-
-    function mergeHistoryAndSocialInLists(subjects, topics, decks) {
-      const matching = subjects.filter(s => isHistorySocialSubjectTitle(s.title));
-      if (matching.length === 0) return false;
-
-      let changed = false;
-      let keeper = matching.find(s => s.title.trim().toLowerCase() === HISTORY_SOCIAL_SUBJECT_TITLE.toLowerCase());
-      if (!keeper) {
-        keeper = [...matching].sort((a, b) => {
-          const countB = decks.filter(d => d.subjectId === b.id).length;
-          const countA = decks.filter(d => d.subjectId === a.id).length;
-          return countB - countA;
-        })[0];
-      }
-
-      if (keeper.title !== HISTORY_SOCIAL_SUBJECT_TITLE) {
-        keeper.title = HISTORY_SOCIAL_SUBJECT_TITLE;
-        changed = true;
-      }
-
-      if (matching.length > 1) {
-        const mergeIds = new Set(matching.filter(s => s.id !== keeper.id).map(s => s.id));
-        const descParts = matching
-          .map(s => (s.description || '').trim())
-          .filter(Boolean);
-        if (!keeper.description && descParts.length > 0) {
-          keeper.description = [...new Set(descParts)].join(' · ');
-        }
-        topics.forEach(t => {
-          if (mergeIds.has(t.subjectId)) t.subjectId = keeper.id;
-        });
-        decks.forEach(d => {
-          if (mergeIds.has(d.subjectId)) d.subjectId = keeper.id;
-        });
-        for (let i = subjects.length - 1; i >= 0; i--) {
-          if (mergeIds.has(subjects[i].id)) subjects.splice(i, 1);
-        }
-        changed = true;
-      }
-
-      // Объединяем одноимённые темы внутри объединённого предмета (например, две «Общая тема»)
-      const keeperTopicByTitle = new Map();
-      const dupTopicMap = new Map();
-      for (const t of topics) {
-        if (t.subjectId !== keeper.id) continue;
-        const key = t.title.trim().toLowerCase();
-        if (!keeperTopicByTitle.has(key)) {
-          keeperTopicByTitle.set(key, t);
-        } else {
-          dupTopicMap.set(t.id, keeperTopicByTitle.get(key).id);
-        }
-      }
-      if (dupTopicMap.size > 0) {
-        decks.forEach(d => {
-          if (dupTopicMap.has(d.topicId)) {
-            d.topicId = dupTopicMap.get(d.topicId);
-            d.subjectId = keeper.id;
-          }
-        });
-        for (let i = topics.length - 1; i >= 0; i--) {
-          if (dupTopicMap.has(topics[i].id)) topics.splice(i, 1);
-        }
-        changed = true;
-      }
-
-      return changed;
-    }
-
     function ensureHierarchyIntegrity(rawSubjects, rawTopics, rawDecks) {
       const now = Date.now();
       let migrated = false;
@@ -4477,10 +4110,6 @@ A:
 
       if (subjects.length === 0) {
         ensureBaseSubject();
-      }
-
-      if (mergeHistoryAndSocialInLists(subjects, topics, decks)) {
-        migrated = true;
       }
 
       const subjectIds = new Set(subjects.map(s => s.id));
@@ -5324,6 +4953,7 @@ A:
 
       view: 'home', // 'home' | 'analytics' | 'history' | 'subject' | 'topic' | 'deck' | 'editor' | 'srs' | 'flashcards' | 'learn' | 'match' | 'test' | 'checkpoint'
       studyFilter: 'all', // 'all' | 'due' | 'starred' | 'unmastered'
+      deckStudyLimit: 10, // Количество карточек в одном учебном подходе
       globalSearch: '',
       deckCardSearch: '',
       historyModeFilter: 'all',
@@ -5430,8 +5060,8 @@ A:
         saveState();
       }
 
-      state.expandedSubjects = {};
-      state.expandedTopics = {};
+      state.subjects.forEach(s => { state.expandedSubjects[s.id] = true; });
+      state.topics.forEach(t => { state.expandedTopics[t.id] = true; });
 
       const firstDeck = state.decks[0] || null;
       state.activeDeckId = firstDeck?.id || null;
@@ -5918,6 +5548,12 @@ A:
         };
       }
       state.lastModifiedAt = typeof parsed.lastModifiedAt === 'number' ? parsed.lastModifiedAt : Date.now();
+      state.subjects.forEach(s => {
+        if (state.expandedSubjects[s.id] === undefined) state.expandedSubjects[s.id] = true;
+      });
+      state.topics.forEach(t => {
+        if (state.expandedTopics[t.id] === undefined) state.expandedTopics[t.id] = true;
+      });
       if (!getDeckById(state.activeDeckId)) {
         state.activeDeckId = state.decks[0]?.id || null;
       }
@@ -6413,113 +6049,6 @@ A:
       return document.getElementById('modalOverlay').classList.contains('open');
     }
 
-    /**
-     * Подключает физическую свайп-анимацию «Знаю / Повторить» для карточек на телефоне и сенсорных экранах.
-     */
-    function attachCardSwipeGestures(sceneEl, wrapEl, { onSwipeRight, onSwipeLeft, onTap }) {
-      if (!sceneEl || !wrapEl) return;
-
-      const rightStamp = wrapEl.querySelector('.swipe-stamp.right');
-      const leftStamp = wrapEl.querySelector('.swipe-stamp.left');
-
-      let touchStartX = 0;
-      let touchStartY = 0;
-      let currentDx = 0;
-      let gestureMode = null; // null | 'horizontal' | 'vertical'
-      let swiped = false;
-      let animatingOut = false;
-
-      const resetVisual = (animate = true) => {
-        wrapEl.removeAttribute('data-swipe-dir');
-        if (animate) {
-          wrapEl.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
-        } else {
-          wrapEl.style.transition = 'none';
-        }
-        wrapEl.style.transform = 'translate3d(0, 0, 0) rotate(0deg)';
-        wrapEl.style.opacity = '1';
-        if (rightStamp) rightStamp.style.opacity = '0';
-        if (leftStamp) leftStamp.style.opacity = '0';
-      };
-
-      sceneEl.addEventListener('touchstart', (e) => {
-        if (animatingOut || e.touches.length > 1) return;
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-        currentDx = 0;
-        gestureMode = null;
-        swiped = false;
-        wrapEl.style.transition = 'none';
-      }, { passive: true });
-
-      sceneEl.addEventListener('touchmove', (e) => {
-        if (animatingOut || e.touches.length > 1) return;
-        const dx = e.touches[0].clientX - touchStartX;
-        const dy = e.touches[0].clientY - touchStartY;
-
-        if (!gestureMode) {
-          if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-          gestureMode = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'horizontal' : 'vertical';
-        }
-
-        if (gestureMode !== 'horizontal') return;
-
-        e.preventDefault();
-        currentDx = dx;
-        swiped = true;
-
-        const rot = Math.max(-14, Math.min(14, dx * 0.045));
-        const liftY = Math.min(14, Math.abs(dx) * 0.04);
-        wrapEl.style.transform = `translate3d(${dx}px, ${liftY}px, 0) rotate(${rot}deg)`;
-
-        const progress = Math.max(0, Math.min(1, (Math.abs(dx) - 16) / 68));
-        if (dx > 12) {
-          wrapEl.setAttribute('data-swipe-dir', 'right');
-          if (rightStamp) rightStamp.style.opacity = String(progress);
-          if (leftStamp) leftStamp.style.opacity = '0';
-        } else if (dx < -12) {
-          wrapEl.setAttribute('data-swipe-dir', 'left');
-          if (leftStamp) leftStamp.style.opacity = String(progress);
-          if (rightStamp) rightStamp.style.opacity = '0';
-        } else {
-          wrapEl.removeAttribute('data-swipe-dir');
-          if (rightStamp) rightStamp.style.opacity = '0';
-          if (leftStamp) leftStamp.style.opacity = '0';
-        }
-      }, { passive: false });
-
-      const finishGesture = () => {
-        if (animatingOut) return;
-        if (gestureMode === 'horizontal' && Math.abs(currentDx) > 65) {
-          animatingOut = true;
-          const isRight = currentDx > 0;
-          const dir = isRight ? 1 : -1;
-          wrapEl.setAttribute('data-swipe-dir', isRight ? 'right' : 'left');
-          if (rightStamp) rightStamp.style.opacity = isRight ? '1' : '0';
-          if (leftStamp) leftStamp.style.opacity = !isRight ? '1' : '0';
-          wrapEl.style.transition = 'transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease';
-          wrapEl.style.transform = `translate3d(${dir * 115}%, 26px, 0) rotate(${dir * 16}deg)`;
-          wrapEl.style.opacity = '0';
-          state._cardJustSwiped = true;
-
-          setTimeout(() => {
-            if (isRight) onSwipeRight?.();
-            else onSwipeLeft?.();
-          }, 190);
-          return;
-        }
-        resetVisual(true);
-      };
-
-      sceneEl.addEventListener('touchend', finishGesture, { passive: true });
-      sceneEl.addEventListener('touchcancel', () => resetVisual(true), { passive: true });
-
-      sceneEl.addEventListener('click', () => {
-        if (!swiped && !animatingOut) onTap?.();
-        swiped = false;
-      });
-    }
-
     /* ==========================================================================
        4D. CRUD MODALS FOR SUBJECTS, TOPICS & LEARNING BLOCKS (DECKS)
        ========================================================================== */
@@ -6648,27 +6177,10 @@ A:
                 showToast('Введите название предмета', 'amber');
                 return false;
               }
-              const normalizedTitle = normalizeSubjectTitleForMerge(title);
-              const existingHistorySocial = isHistorySocialSubjectTitle(normalizedTitle)
-                ? state.subjects.find(s => isHistorySocialSubjectTitle(s.title))
-                : null;
-              if (existingHistorySocial) {
-                existingHistorySocial.title = HISTORY_SOCIAL_SUBJECT_TITLE;
-                const firstTopic = getTopicsForSubject(existingHistorySocial.id)[0];
-                state.expandedSubjects[existingHistorySocial.id] = true;
-                saveState();
-                showToast(`Объединено с предметом «${HISTORY_SOCIAL_SUBJECT_TITLE}»`, 'emerald');
-                if (typeof onCreated === 'function') {
-                  onCreated(existingHistorySocial, firstTopic);
-                } else {
-                  selectSubject(existingHistorySocial.id);
-                }
-                return;
-              }
               const now = Date.now();
               const newSubject = {
                 id: uid('subj'),
-                title: normalizedTitle,
+                title,
                 description,
                 createdAt: now
               };
@@ -6722,15 +6234,8 @@ A:
                 showToast('Название не может быть пустым', 'amber');
                 return false;
               }
-              subject.title = normalizeSubjectTitleForMerge(title);
+              subject.title = title;
               subject.description = desc;
-              const integrity = ensureHierarchyIntegrity(state.subjects, state.topics, state.decks);
-              state.subjects = integrity.subjects;
-              state.topics = integrity.topics;
-              state.decks = integrity.decks;
-              if (!getSubjectById(state.activeSubjectId)) {
-                state.activeSubjectId = state.subjects[0]?.id || null;
-              }
               saveState();
               render();
               showToast('Предмет обновлён', 'emerald');
@@ -7965,8 +7470,7 @@ A:
           subjectId: group.subjectId,
           reviewCount: group.reviews.length,
           freshCount: group.fresh.length,
-          count: group.items.length,
-          deckIds: [...new Set(group.items.map(x => x.deck.id))]
+          count: group.items.length
         });
       }
 
@@ -7985,38 +7489,28 @@ A:
       const monthName = month.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
       const todayKey = getLocalDateKey(Date.now());
       const cells = [];
-
-      for (let i = 0; i < firstWeekday; i++) {
-        cells.push('<div class="calendar-cell calendar-empty"></div>');
-      }
-
+      for (let i = 0; i < firstWeekday; i++) cells.push('<div class="calendar-cell calendar-empty"></div>');
       for (let day = 1; day <= daysInMonth; day++) {
         const date = new Date(year, monthIndex, day);
         const key = getLocalDateKey(date.getTime());
         const bucket = plan[key];
+        const topicGroups = {};
+        (bucket?.items || []).forEach(item => {
+          const label = [item.subject?.title, item.topic?.title || item.deck.title || 'Без темы'].filter(Boolean).join(' · ');
+          topicGroups[label] = (topicGroups[label] || 0) + 1;
+        });
+        const topicNames = Object.keys(topicGroups);
         const isToday = key === todayKey;
         const count = bucket?.items.length || 0;
-        const revCount = bucket?.reviews.length || 0;
-        const freshCount = bucket?.fresh.length || 0;
-
         cells.push(`
-          <button class="calendar-cell ${isToday ? 'today' : ''} ${count ? 'has-work' : ''} ${revCount ? 'has-reviews' : ''}" data-date="${key}">
-            <div class="calendar-cell-head">
-              <span class="calendar-day-number">${day}</span>
-              ${count ? `<span class="calendar-count">${count} карт.</span>` : ''}
-            </div>
-            <div class="calendar-cell-body">
-              ${count ? `
-                ${revCount ? `<span class="calendar-review-badge">Повтор: ${revCount}</span>` : ''}
-                ${freshCount ? `<span class="calendar-fresh-badge">Новых: ${freshCount}</span>` : ''}
-              ` : '<span class="calendar-no-work">—</span>'}
-            </div>
+          <button class="calendar-cell ${isToday ? 'today' : ''} ${count ? 'has-work' : ''}" data-date="${key}">
+            <span class="calendar-day-number">${day}</span>
+            ${count ? `<span class="calendar-count">${count} карт.</span><span class="calendar-topic">${escapeHtml(topicNames.join(', '))}</span>` : '<span class="calendar-no-work">—</span>'}
           </button>`);
       }
-
       main.innerHTML = `
         <section class="analytics-header">
-          <div><h1>Календарь занятий</h1><p>В ячейках показано общее количество карточек на день и повторения. Нажмите на день, чтобы увидеть темы и сразу перейти к нужному блоку.</p></div>
+          <div><h1>Календарь занятий</h1><p>План распределяет просроченные и новые карточки целыми темами на ближайшие 30 дней. Уже назначенные будущие повторы остаются на своих датах. Размер занятия зависит от размера темы — искусственного лимита на число карточек нет.</p></div>
           <div class="calendar-month-controls">
             <button class="btn btn-sm" id="calendarPrevBtn">←</button>
             <strong>${monthName}</strong>
@@ -8025,364 +7519,46 @@ A:
           </div>
         </section>
         <section class="calendar-panel">
-          <div class="calendar-weekdays">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x => `<div>${x}</div>`).join('')}</div>
+          <div class="calendar-weekdays">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>`<div>${x}</div>`).join('')}</div>
           <div class="calendar-grid">${cells.join('')}</div>
         </section>
         <section class="dashboard-card" style="margin-top:16px;">
-          <div class="dashboard-card-header"><div><div class="dashboard-card-title">Нагрузка на день</div><div class="dashboard-card-sub">Темы не дробятся: каждая тема назначается одному дню целиком. Повторения и новые карточки распределяются с балансом нагрузки.</div></div></div>
-          <div class="calendar-legend"><span><i class="calendar-dot review"></i> Повторение</span><span><i class="calendar-dot fresh"></i> Новые карточки</span><span>Нажмите на день для перехода к темам и блокам</span></div>
+          <div class="dashboard-card-header"><div><div class="dashboard-card-title">Нагрузка на день</div><div class="dashboard-card-sub">Темы не дробятся: каждая тема назначается одному дню целиком. Нагрузка выравнивается по числу карточек.</div></div></div>
+          <div class="calendar-legend"><span><i class="calendar-dot review"></i> Повторение</span><span><i class="calendar-dot fresh"></i> Новые карточки</span><span>Пустые дни автоматически заполняются очередью</span></div>
         </section>`;
-
       document.getElementById('calendarPrevBtn').onclick = () => { state.calendarMonthOffset--; renderCalendarView(); };
       document.getElementById('calendarNextBtn').onclick = () => { state.calendarMonthOffset++; renderCalendarView(); };
       document.getElementById('calendarTodayBtn').onclick = () => { state.calendarMonthOffset = 0; renderCalendarView(); };
-
       main.querySelectorAll('.calendar-cell[data-date]').forEach(btn => btn.onclick = () => {
         const bucket = plan[btn.dataset.date];
         if (!bucket || !bucket.items.length) return;
-
-        // Группируем все карточки дня по темам и входящим в них блокам (включая назначенные будущие повторения)
-        const topicMap = new Map();
-        bucket.items.forEach(item => {
-          const tKey = item.topic?.id || `deck:${item.deck.id}`;
-          if (!topicMap.has(tKey)) {
-            topicMap.set(tKey, {
-              key: tKey,
-              topicId: item.topic?.id || null,
-              topicTitle: item.topic?.title || item.deck.title || 'Без темы',
-              subjectTitle: item.subject?.title || '',
-              reviewCount: 0,
-              freshCount: 0,
-              count: 0,
-              decksMap: new Map()
-            });
-          }
-          const tEntry = topicMap.get(tKey);
-          const isFresh = isCardNew(item.card);
-          tEntry.count++;
-          if (isFresh) tEntry.freshCount++;
-          else tEntry.reviewCount++;
-
-          if (!tEntry.decksMap.has(item.deck.id)) {
-            tEntry.decksMap.set(item.deck.id, {
-              deck: item.deck,
-              count: 0,
-              reviewCount: 0,
-              freshCount: 0
-            });
-          }
-          const dEntry = tEntry.decksMap.get(item.deck.id);
-          dEntry.count++;
-          if (isFresh) dEntry.freshCount++;
-          else dEntry.reviewCount++;
-        });
-
-        const topicsList = [...topicMap.values()].sort((a, b) =>
-          (b.reviewCount > 0 ? 1 : 0) - (a.reviewCount > 0 ? 1 : 0) || b.count - a.count
-        );
-
-        const topicsHtml = `
-          <div class="cal-modal-topics" style="max-height: 60vh; overflow-y: auto; padding-right: 2px;">
-            ${topicsList.map(t => {
-              const decksArr = [...t.decksMap.values()];
-              const singleDeck = decksArr.length === 1 ? decksArr[0] : null;
-              return `
-                <div class="cal-modal-topic-card ${singleDeck ? 'clickable' : ''}" ${singleDeck ? `data-open-deck="${escapeHtml(singleDeck.deck.id)}"` : ''}>
-                  <div class="cal-modal-topic-row">
-                    <div class="cal-modal-topic-info">
-                      ${t.subjectTitle ? `<div class="cal-modal-topic-subj">${escapeHtml(t.subjectTitle)}</div>` : ''}
-                      <div class="cal-modal-topic-title">${escapeHtml(t.topicTitle)}</div>
-                    </div>
-                    <div class="cal-modal-topic-badges">
-                      ${t.reviewCount > 0 ? `<span class="calendar-review-badge">Повтор: ${t.reviewCount}</span>` : ''}
-                      ${t.freshCount > 0 ? `<span class="calendar-fresh-badge">Новых: ${t.freshCount}</span>` : ''}
-                      <span class="badge">${t.count} карт.</span>
-                    </div>
-                  </div>
-                  ${singleDeck ? `
-                    <div class="cal-modal-blocks-list">
-                      <button type="button" class="cal-modal-block-btn" data-open-deck="${escapeHtml(singleDeck.deck.id)}">
-                        <span>Блок: <strong>${escapeHtml(singleDeck.deck.title)}</strong></span>
-                        <span style="color: var(--emerald); font-weight: 600;">Перейти →</span>
-                      </button>
-                    </div>
-                  ` : `
-                    <div class="cal-modal-blocks-list">
-                      ${decksArr.map(d => `
-                        <button type="button" class="cal-modal-block-btn" data-open-deck="${escapeHtml(d.deck.id)}">
-                          <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                            <strong>${escapeHtml(d.deck.title)}</strong>
-                            <span style="color: var(--text-muted); margin-left: 6px;">(${d.count} карт.${d.reviewCount ? `, повт: ${d.reviewCount}` : ''})</span>
-                          </span>
-                          <span style="color: var(--emerald); font-weight: 600; flex-shrink:0;">Перейти →</span>
-                        </button>
-                      `).join('')}
-                    </div>
-                  `}
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `;
-
+        const labels = [...new Set(bucket.items.map(x => [x.subject?.title, x.topic?.title || x.deck.title].filter(Boolean).join(' · ')))];
         openModal({
-          title: new Date(`${btn.dataset.date}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }),
-          body: `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:4px;">
-            ${bucket.reviews.length ? `<span class="calendar-review-badge">Повторение: ${bucket.reviews.length}</span>` : ''}
-            ${bucket.fresh.length ? `<span class="calendar-fresh-badge">Новые: ${bucket.fresh.length}</span>` : ''}
-            <span class="badge">Всего: ${bucket.items.length} карт.</span>
-          </div>`,
-          extraHtml: topicsHtml,
-          actions: [{ label: 'Закрыть' }]
+          title: new Date(`${btn.dataset.date}T12:00:00`).toLocaleDateString('ru-RU', { day:'numeric', month:'long' }),
+          body: `<p style="margin-bottom:10px;">${bucket.reviews.length} повторений · ${bucket.fresh.length} новых карточек</p><div class="upcoming-queue">${labels.map(label=>`<div class="upcoming-item"><strong>${escapeHtml(label)}</strong><span class="badge">${bucket.items.filter(x=>[x.subject?.title, x.topic?.title || x.deck.title].filter(Boolean).join(' · ')===label).length} карт.</span></div>`).join('')}</div>`,
+          actions: [{label:'Закрыть'}]
         });
-
-        const modalExtra = document.getElementById('modalExtra');
-        if (modalExtra) {
-          modalExtra.querySelectorAll('[data-open-deck]').forEach(el => {
-            el.onclick = (e) => {
-              e.stopPropagation();
-              const deckId = el.dataset.openDeck;
-              closeModal();
-              selectDeck(deckId);
-            };
-          });
-        }
       });
     }
 
     function renderHierarchyView() {
       const main = document.getElementById('mainView');
-      const now = Date.now();
-      const totalSubjects = state.subjects.length;
-      const totalTopics = state.topics.length;
-      const totalDecks = state.decks.length;
-      const anyExpanded = state.subjects.some(s => state.expandedSubjects[s.id]);
-
-      main.innerHTML = `
-        <section class="analytics-header">
-          <div>
-            <h1>Предметы, темы и блоки</h1>
-            <p>Материалы свёрнуты для порядка. Нажмите на предмет или тему, чтобы раскрыть вложенные разделы и перейти к блоку.</p>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <span class="badge">Предметов: ${totalSubjects} · Тем: ${totalTopics} · Блоков: ${totalDecks}</span>
-          </div>
-        </section>
-
-        <div class="hierarchy-toolbar">
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm" id="hierToggleAllBtn">${anyExpanded ? 'Свернуть всё' : 'Развернуть всё'}</button>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm" id="hierAddSubjBtn">+ Предмет</button>
-            <button type="button" class="btn btn-primary btn-sm" id="hierLoadScriptBtn">${ICONS.code} Загрузить по скрипту</button>
-          </div>
-        </div>
-
-        ${state.subjects.length === 0 ? `
-          <div class="empty-state">
-            <div>У вас пока нет ни одного предмета.</div>
-            <button class="btn btn-primary btn-sm" id="hierEmptyAddSubjBtn">+ Создать предмет</button>
-          </div>
-        ` : `
-          <div class="hierarchy-list" id="hierarchyList">
-            ${state.subjects.map(subj => {
-              const topics = getTopicsForSubject(subj.id);
-              const decks = getDecksForSubject(subj.id);
-              const cards = getCardsForSubject(subj.id);
-              const srs = getCardsListSrsStats(cards, now);
-              const masteryPct = cards.length > 0 ? Math.round((srs.masteredCount / cards.length) * 100) : 0;
-              const isExpanded = Boolean(state.expandedSubjects[subj.id]);
-
-              return `
-                <div class="hierarchy-subj-card ${isExpanded ? 'expanded' : ''}">
-                  <div class="hierarchy-subj-head" data-hier-toggle-subj="${escapeHtml(subj.id)}" role="button" tabindex="0">
-                    <div class="hierarchy-head-left">
-                      <span class="hierarchy-chevron ${isExpanded ? 'expanded' : ''}">${ICONS.chevron}</span>
-                      <div class="hierarchy-title-col">
-                        <div class="hierarchy-subj-title">${escapeHtml(subj.title)}</div>
-                        <div class="hierarchy-meta-line">
-                          <span>Тем: ${topics.length}</span>
-                          <span>•</span>
-                          <span>Блоков: ${decks.length}</span>
-                          <span>•</span>
-                          <span>Карточек: ${cards.length}</span>
-                          <span>•</span>
-                          <span>Освоено: ${masteryPct}%</span>
-                          ${srs.dueTotal > 0 ? `<span class="badge badge-amber">Повтор: ${srs.dueTotal}</span>` : (cards.length > 0 ? `<span class="badge badge-emerald">Повторено</span>` : '')}
-                        </div>
-                      </div>
-                    </div>
-                    <div class="hierarchy-head-actions">
-                      <button type="button" class="btn btn-xs" data-hier-open-subj="${escapeHtml(subj.id)}">Открыть</button>
-                      <button type="button" class="btn btn-xs" data-hier-add-topic="${escapeHtml(subj.id)}">+ Тема</button>
-                      <button type="button" class="btn btn-xs" data-hier-rename-subj="${escapeHtml(subj.id)}" title="Переименовать предмет">${ICONS.edit}</button>
-                      <button type="button" class="btn btn-xs btn-crimson" data-hier-del-subj="${escapeHtml(subj.id)}" title="Удалить предмет">${ICONS.trash}</button>
-                    </div>
-                  </div>
-
-                  ${isExpanded ? `
-                    <div class="hierarchy-topics-wrap">
-                      ${topics.length === 0 ? `
-                        <div style="padding:10px 4px; color:var(--text-muted); font-size:13px;">В этом предмете пока нет тем.</div>
-                      ` : topics.map(topic => {
-                        const tDecks = getDecksForTopic(topic.id);
-                        const tCards = getCardsForTopic(topic.id);
-                        const tSrs = getCardsListSrsStats(tCards, now);
-                        const tPct = tCards.length > 0 ? Math.round((tSrs.masteredCount / tCards.length) * 100) : 0;
-                        const isTopicExpanded = Boolean(state.expandedTopics[topic.id]);
-
-                        return `
-                          <div class="hierarchy-topic-card">
-                            <div class="hierarchy-topic-head" data-hier-toggle-topic="${escapeHtml(topic.id)}" role="button" tabindex="0">
-                              <div class="hierarchy-head-left">
-                                <span class="hierarchy-chevron ${isTopicExpanded ? 'expanded' : ''}">${ICONS.chevron}</span>
-                                <div class="hierarchy-title-col">
-                                  <div class="hierarchy-topic-title">${escapeHtml(topic.title)}</div>
-                                  <div class="hierarchy-meta-line">
-                                    <span>Блоков: ${tDecks.length}</span>
-                                    <span>•</span>
-                                    <span>Карточек: ${tCards.length}</span>
-                                    <span>•</span>
-                                    <span>Освоено: ${tPct}%</span>
-                                    ${tSrs.dueTotal > 0 ? `<span class="badge badge-amber">Повтор: ${tSrs.dueTotal}</span>` : (tCards.length > 0 ? `<span class="badge badge-emerald">Повторено</span>` : '')}
-                                  </div>
-                                </div>
-                              </div>
-                              <div class="hierarchy-head-actions">
-                                <button type="button" class="btn btn-xs" data-hier-open-topic="${escapeHtml(topic.id)}">Открыть</button>
-                                <button type="button" class="btn btn-xs" data-hier-add-deck="${escapeHtml(subj.id)}:${escapeHtml(topic.id)}">+ Блок</button>
-                                <button type="button" class="btn btn-xs" data-hier-rename-topic="${escapeHtml(topic.id)}" title="Переименовать тему">${ICONS.edit}</button>
-                                <button type="button" class="btn btn-xs btn-crimson" data-hier-del-topic="${escapeHtml(topic.id)}" title="Удалить тему">${ICONS.trash}</button>
-                              </div>
-                            </div>
-
-                            ${isTopicExpanded ? `
-                              <div class="hierarchy-decks-wrap">
-                                ${tDecks.length === 0 ? `
-                                  <div style="grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 4px; color:var(--text-muted); font-size:13px;">
-                                    <span>В этой теме пока нет блоков.</span>
-                                    <button type="button" class="btn btn-xs btn-primary" data-hier-add-deck="${escapeHtml(subj.id)}:${escapeHtml(topic.id)}">+ Создать блок</button>
-                                  </div>
-                                ` : tDecks.map(deck => {
-                                  const dTotal = deck.cards.length;
-                                  const dMastered = deck.cards.filter(c => c.mastered).length;
-                                  const dPct = dTotal > 0 ? Math.round((dMastered / dTotal) * 100) : 0;
-                                  const dSrs = getDeckSrsStats(deck, now);
-
-                                  return `
-                                    <div class="hierarchy-deck-tile" data-hier-open-deck="${escapeHtml(deck.id)}" role="button" tabindex="0">
-                                      <div class="hierarchy-deck-top">
-                                        <div class="hierarchy-deck-title">${escapeHtml(deck.title)}</div>
-                                        <div style="display:flex; gap:4px; flex-shrink:0;">
-                                          <button type="button" class="btn btn-xs" data-hier-edit-deck="${escapeHtml(deck.id)}" title="Редактировать блок">${ICONS.edit}</button>
-                                          <button type="button" class="btn btn-xs btn-crimson" data-hier-del-deck="${escapeHtml(deck.id)}" title="Удалить блок">${ICONS.trash}</button>
-                                        </div>
-                                      </div>
-                                      <div class="hierarchy-deck-foot">
-                                        <span>${dTotal} карт. · ${dPct}%</span>
-                                        ${dTotal === 0
-                                          ? '<span style="color:var(--text-muted);">пусто</span>'
-                                          : dSrs.dueTotal > 0
-                                            ? `<span style="color:var(--amber); display:inline-flex; align-items:center; gap:5px;"><span class="srs-dot amber"></span>повтор: ${dSrs.dueTotal}</span>`
-                                            : `<span style="color:var(--emerald); display:inline-flex; align-items:center; gap:5px;"><span class="srs-dot emerald"></span>повторено</span>`
-                                        }
-                                      </div>
-                                    </div>
-                                  `;
-                                }).join('')}
-                              </div>
-                            ` : ''}
-                          </div>
-                        `;
-                      }).join('')}
-                    </div>
-                  ` : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `}
-      `;
-
-      const toggleAllBtn = document.getElementById('hierToggleAllBtn');
-      if (toggleAllBtn) {
-        toggleAllBtn.onclick = () => {
-          const nextState = !anyExpanded;
-          state.subjects.forEach(s => { state.expandedSubjects[s.id] = nextState; });
-          if (!nextState) {
-            state.topics.forEach(t => { state.expandedTopics[t.id] = false; });
-          }
-          renderHierarchyView();
-        };
+      const panel = document.getElementById('sidebarHierarchyPanel');
+      main.innerHTML = `<section class="analytics-header"><div><h1>Предметы, темы и блоки</h1><p>Структура учебных материалов вынесена отдельно, чтобы не перегружать основную навигацию.</p></div></section><div id="hierarchyPageMount"></div>`;
+      const mount = document.getElementById('hierarchyPageMount');
+      if (panel && mount) {
+        panel.classList.add('in-main-view');
+        mount.appendChild(panel);
       }
+    }
 
-      document.getElementById('hierAddSubjBtn').onclick = () => openCreateSubjectModal(() => renderHierarchyView());
-      document.getElementById('hierLoadScriptBtn').onclick = () => openEditor(null, null, null, 'script');
-      const emptyAddBtn = document.getElementById('hierEmptyAddSubjBtn');
-      if (emptyAddBtn) emptyAddBtn.onclick = () => openCreateSubjectModal(() => renderHierarchyView());
-
-      main.querySelectorAll('[data-hier-toggle-subj]').forEach(el => {
-        el.onclick = () => {
-          const id = el.dataset.hierToggleSubj;
-          state.expandedSubjects[id] = !state.expandedSubjects[id];
-          renderHierarchyView();
-        };
-      });
-
-      main.querySelectorAll('[data-hier-toggle-topic]').forEach(el => {
-        el.onclick = () => {
-          const id = el.dataset.hierToggleTopic;
-          state.expandedTopics[id] = !state.expandedTopics[id];
-          renderHierarchyView();
-        };
-      });
-
-      main.querySelectorAll('[data-hier-open-subj]').forEach(btn => {
-        btn.onclick = (e) => { e.stopPropagation(); selectSubject(btn.dataset.hierOpenSubj); };
-      });
-      main.querySelectorAll('[data-hier-add-topic]').forEach(btn => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          openCreateTopicModal(btn.dataset.hierAddTopic, () => {
-            state.expandedSubjects[btn.dataset.hierAddTopic] = true;
-            renderHierarchyView();
-          });
-        };
-      });
-      main.querySelectorAll('[data-hier-rename-subj]').forEach(btn => {
-        btn.onclick = (e) => { e.stopPropagation(); openRenameSubjectModal(btn.dataset.hierRenameSubj); };
-      });
-      main.querySelectorAll('[data-hier-del-subj]').forEach(btn => {
-        btn.onclick = (e) => { e.stopPropagation(); openDeleteSubjectModal(btn.dataset.hierDelSubj); };
-      });
-
-      main.querySelectorAll('[data-hier-open-topic]').forEach(btn => {
-        btn.onclick = (e) => { e.stopPropagation(); selectTopic(btn.dataset.hierOpenTopic); };
-      });
-      main.querySelectorAll('[data-hier-add-deck]').forEach(btn => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          const [subjId, topicId] = btn.dataset.hierAddDeck.split(':');
-          openEditor(null, subjId, topicId, 'script');
-        };
-      });
-      main.querySelectorAll('[data-hier-rename-topic]').forEach(btn => {
-        btn.onclick = (e) => { e.stopPropagation(); openRenameTopicModal(btn.dataset.hierRenameTopic); };
-      });
-      main.querySelectorAll('[data-hier-del-topic]').forEach(btn => {
-        btn.onclick = (e) => { e.stopPropagation(); openDeleteTopicModal(btn.dataset.hierDelTopic); };
-      });
-
-      main.querySelectorAll('[data-hier-open-deck]').forEach(tile => {
-        tile.onclick = () => selectDeck(tile.dataset.hierOpenDeck);
-      });
-      main.querySelectorAll('[data-hier-edit-deck]').forEach(btn => {
-        btn.onclick = (e) => { e.stopPropagation(); openEditor(btn.dataset.hierEditDeck, null, null, 'manual'); };
-      });
-      main.querySelectorAll('[data-hier-del-deck]').forEach(btn => {
-        btn.onclick = (e) => { e.stopPropagation(); openDeleteDeckModal(btn.dataset.hierDelDeck); };
-      });
+    function restoreHierarchyPanel() {
+      const panel = document.getElementById('sidebarHierarchyPanel');
+      const footer = document.querySelector('.sidebar-footer');
+      if (panel && footer && panel.parentElement !== footer.parentElement) {
+        panel.classList.remove('in-main-view');
+        footer.parentElement.insertBefore(panel, footer);
+      }
     }
 
     function renderHistoryView() {
@@ -9692,6 +8868,21 @@ A:
           </span>
         </section>
 
+        <section class="card-panel" style="margin-bottom: 14px; padding: 15px 18px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:600; font-size:14px;">Объём занятия</div>
+            <div style="font-size:12.5px; color:var(--text-secondary); margin-top:2px;">
+              За один подход будут использоваться только выбранные карточки из текущего фильтра
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;" id="deckStudyLimit">
+            ${[10, 20, 30, 40, 50].map(n => `
+              <button class="btn btn-sm ${state.deckStudyLimit === n ? 'btn-primary' : ''}" data-limit="${n}" ${filteredCards.length === 0 ? 'disabled' : ''}>${n}</button>
+            `).join('')}
+            <span style="font-size:12px; color:var(--text-muted); margin-left:4px;">из ${filteredCards.length}</span>
+          </div>
+        </section>
+
         <section class="modes-grid">
           <button class="mode-card" id="launchFlashcards" ${!canStudy ? 'disabled' : ''}>
             <div class="mode-icon">${ICONS.cards}</div>
@@ -9894,6 +9085,13 @@ A:
       document.querySelectorAll('#studyFilterSeg .segmented-btn').forEach(btn => {
         btn.onclick = () => {
           state.studyFilter = btn.dataset.filter;
+          renderDeckView();
+        };
+      });
+
+      document.querySelectorAll('#deckStudyLimit [data-limit]').forEach(btn => {
+        btn.onclick = () => {
+          state.deckStudyLimit = Number(btn.dataset.limit);
           renderDeckView();
         };
       });
@@ -10262,7 +9460,6 @@ A:
 
       S.flipped = false;
       S.showHint = false;
-      state._cardEntering = true;
 
       renderSidebar();
       renderSrsView();
@@ -10458,9 +9655,6 @@ A:
           ` : ''}
 
           <div class="flashcard-scene" id="srsCardScene">
-            <div class="flashcard-swipe-wrap ${state._cardEntering ? 'swipe-enter' : ''}" id="srsSwipeWrap">
-            <div class="swipe-stamp right">✓ Знаю</div>
-            <div class="swipe-stamp left">✗ Повторить</div>
             <div class="flashcard-inner ${S.flipped ? 'flipped' : ''}" id="srsCardInner">
               <div class="flashcard-face flashcard-front">
                 <div class="flashcard-face-top">
@@ -10492,7 +9686,6 @@ A:
                 </div>
                 <div class="flashcard-face-footer">Насколько легко вы вспомнили ответ?</div>
               </div>
-            </div>
             </div>
           </div>
 
@@ -10531,7 +9724,6 @@ A:
           </div>
         </div>
       `;
-      state._cardEntering = false;
 
       document.getElementById('srsBackBtn').onclick = goBackFromSrs;
       document.getElementById('srsStarBtn').onclick = srsToggleStar;
@@ -10595,11 +9787,28 @@ A:
       if (goodBtn) goodBtn.onclick = () => srsRate('good');
 
       const scene = document.getElementById('srsCardScene');
-      const srsWrap = document.getElementById('srsSwipeWrap');
-      attachCardSwipeGestures(scene, srsWrap, {
-        onSwipeRight: () => srsRate('good'),
-        onSwipeLeft: () => srsRate('again'),
-        onTap: srsFlip
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let swiped = false;
+
+      scene.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+        touchStartY = e.changedTouches[0].clientY;
+        swiped = false;
+      }, { passive: true });
+
+      scene.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          swiped = true;
+          if (dx > 0) srsRate('good');
+          else srsRate('again');
+        }
+      }, { passive: true });
+
+      scene.addEventListener('click', () => {
+        if (!swiped) srsFlip();
       });
     }
 
@@ -11333,111 +10542,6 @@ A:
       });
     }
 
-    function serializeEditorDeckToScript(ed) {
-      const subj = getSubjectById(ed.subjectId);
-      const topic = getTopicById(ed.topicId);
-      const lines = [];
-      if (subj?.title) lines.push(`@subject: ${subj.title}`);
-      if (topic?.title) lines.push(`@topic: ${topic.title}`);
-      lines.push(`@block: ${(ed.title || '').trim() || 'Учебный блок'}`);
-      if ((ed.description || '').trim()) {
-        lines.push(`@desc: ${ed.description.trim()}`);
-      }
-      lines.push('');
-
-      const cleanCards = (ed.cards || []).filter(c => (c.term || '').trim() || (c.definition || '').trim());
-      cleanCards.forEach((c, idx) => {
-        const term = String(c.term || '').trim();
-        const def = String(c.definition || '').trim();
-        const hint = String(c.hint || '').trim();
-        if (term.includes('\n')) {
-          lines.push('Q:');
-          lines.push(term);
-        } else {
-          lines.push(`Q: ${term}`);
-        }
-        if (def.includes('\n')) {
-          lines.push('A:');
-          lines.push(def);
-        } else {
-          lines.push(`A: ${def}`);
-        }
-        if (hint) {
-          if (hint.includes('\n')) {
-            lines.push('H:');
-            lines.push(hint);
-          } else {
-            lines.push(`H: ${hint}`);
-          }
-        }
-        if (idx < cleanCards.length - 1) lines.push('');
-      });
-
-      return lines.join('\n');
-    }
-
-    function applyScriptCardUpdateWithSrs(existingCards, parsedCards, mode = 'replace') {
-      const existingByTerm = new Map();
-      (existingCards || []).forEach(c => {
-        const key = String(c.term || '').trim().toLowerCase();
-        if (!key) return;
-        if (!existingByTerm.has(key)) existingByTerm.set(key, []);
-        existingByTerm.get(key).push(c);
-      });
-
-      let updatedCount = 0;
-      let addedCount = 0;
-
-      if (mode === 'merge') {
-        const mergedCards = (existingCards || [])
-          .filter(c => (c.term || '').trim() || (c.definition || '').trim())
-          .map(c => ({ ...c }));
-        const mergedIndexByTerm = new Map();
-        mergedCards.forEach((c, idx) => {
-          const key = String(c.term || '').trim().toLowerCase();
-          if (!key) return;
-          if (!mergedIndexByTerm.has(key)) mergedIndexByTerm.set(key, []);
-          mergedIndexByTerm.get(key).push(idx);
-        });
-
-        for (const pc of parsedCards) {
-          const key = pc.term.trim().toLowerCase();
-          const bucket = mergedIndexByTerm.get(key);
-          if (bucket && bucket.length > 0) {
-            const targetIdx = bucket.shift();
-            const target = mergedCards[targetIdx];
-            target.term = pc.term;
-            target.definition = pc.definition;
-            if (pc.hint) target.hint = pc.hint;
-            updatedCount++;
-          } else {
-            mergedCards.push(createBlankCard(pc.term, pc.definition, pc.hint));
-            addedCount++;
-          }
-        }
-        return { cards: mergedCards, updatedCount, addedCount };
-      }
-
-      const nextCards = parsedCards.map(pc => {
-        const key = pc.term.trim().toLowerCase();
-        const bucket = existingByTerm.get(key);
-        const match = bucket && bucket.length > 0 ? bucket.shift() : null;
-        if (match) {
-          updatedCount++;
-          return ensureCardSrsFields({
-            ...match,
-            term: pc.term,
-            definition: pc.definition,
-            hint: pc.hint
-          });
-        }
-        addedCount++;
-        return createBlankCard(pc.term, pc.definition, pc.hint);
-      });
-
-      return { cards: nextCards, updatedCount, addedCount };
-    }
-
     /**
      * Вкладка «Загрузка блоков по скрипту» (FLASH-SCRIPT):
      * Использует многострочные <textarea> в предпросмотре, чтобы переносы строк в определениях
@@ -11452,7 +10556,6 @@ A:
             <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
               <strong style="font-size: 13.5px; color: var(--text-primary);">Формат скрипта FLASH-SCRIPT (поддержка многострочных определений и нескольких блоков)</strong>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                ${!ed.isNew ? `<button type="button" class="btn btn-xs btn-primary" id="scriptLoadCurrentDeckBtn">Загрузить текущий блок в скрипт</button>` : ''}
                 <button type="button" class="btn btn-xs" id="scriptInsertSampleBtn">Вставить пример</button>
                 <button type="button" class="btn btn-xs" id="scriptClearBtn">Очистить</button>
               </div>
@@ -11469,7 +10572,7 @@ A:
             </div>
           </div>
 
-          <label class="field-label" for="flashScriptTextarea">Код скрипта для ${ed.isNew ? 'загрузки учебных блоков' : 'модернизации или добавления блоков'}</label>
+          <label class="field-label" for="flashScriptTextarea">Код скрипта для загрузки учебных блоков</label>
           <textarea
             id="flashScriptTextarea"
             class="textarea"
@@ -11481,24 +10584,14 @@ A:
           <div class="bulk-preview-box" id="scriptPreviewContainer"></div>
 
           <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; align-items:center;">
+            <button type="button" class="btn btn-primary" id="scriptCommitBlocksBtn">
+              Загрузить блоки в библиотеку (<span id="scriptBlocksCountSpan">${ed.scriptParsedBlocks.length}</span>)
+            </button>
             ${!ed.isNew ? `
-              <button type="button" class="btn btn-primary" id="scriptReplaceCurrentDeckBtn">
-                Обновить текущий блок (сохраняя SRS)
-              </button>
-              <button type="button" class="btn" id="scriptMergeCurrentDeckBtn">
-                Дополнить и обновить совпавшие
-              </button>
               <button type="button" class="btn" id="scriptAppendToCurrentDeckBtn">
-                В ручной редактор
+                Добавить карточки в текущий блок
               </button>
-              <button type="button" class="btn" id="scriptCommitBlocksBtn">
-                Создать как новые блоки (<span id="scriptBlocksCountSpan">${ed.scriptParsedBlocks.length}</span>)
-              </button>
-            ` : `
-              <button type="button" class="btn btn-primary" id="scriptCommitBlocksBtn">
-                Загрузить блоки в библиотеку (<span id="scriptBlocksCountSpan">${ed.scriptParsedBlocks.length}</span>)
-              </button>
-            `}
+            ` : ''}
           </div>
         </div>
       `;
@@ -11655,18 +10748,6 @@ A:
 
       document.getElementById('flashScriptTextarea').oninput = runScriptParse;
 
-      const loadCurrentBtn = document.getElementById('scriptLoadCurrentDeckBtn');
-      if (loadCurrentBtn) {
-        loadCurrentBtn.onclick = () => {
-          ed.scriptText = serializeEditorDeckToScript(ed);
-          const parsed = parseBlockScript(ed.scriptText, ed.subjectId, ed.topicId, ed.title);
-          ed.scriptParsedBlocks = parsed.blocks;
-          ed.scriptWarnings = parsed.warnings;
-          renderEditorView();
-          showToast('Текущий блок загружен в скрипт для редактирования', 'emerald');
-        };
-      }
-
       document.getElementById('scriptInsertSampleBtn').onclick = () => {
         ed.scriptText = SAMPLE_FLASH_SCRIPT;
         const parsed = parseBlockScript(ed.scriptText, ed.subjectId, ed.topicId, ed.title);
@@ -11710,13 +10791,9 @@ A:
         let lastCreatedDeck = null;
 
         for (const blk of validBlocks) {
-          // Находим или создаём Предмет (с авто-объединением История + Обществознание)
-          const rawSubjTitle = (blk.subjectTitle || '').trim() || 'Базовый предмет';
-          const subjTitleClean = normalizeSubjectTitleForMerge(rawSubjTitle);
-          let targetSubj = state.subjects.find(s =>
-            s.title.toLowerCase() === subjTitleClean.toLowerCase() ||
-            (isHistorySocialSubjectTitle(subjTitleClean) && isHistorySocialSubjectTitle(s.title))
-          );
+          // Находим или создаём Предмет
+          const subjTitleClean = (blk.subjectTitle || '').trim() || 'Базовый предмет';
+          let targetSubj = state.subjects.find(s => s.title.toLowerCase() === subjTitleClean.toLowerCase());
           if (!targetSubj) {
             targetSubj = {
               id: uid('subj'),
@@ -11780,118 +10857,6 @@ A:
           selectHome();
         }
       };
-
-      const applyCurrentDeckScriptUpdate = (mode) => {
-        syncScriptPreviewEdits();
-        const validBlocks = ed.scriptParsedBlocks
-          .map(b => ({
-            ...b,
-            title: (b.title || '').trim(),
-            description: (b.description || '').trim(),
-            cards: b.cards
-              .map(c => ({
-                term: (c.term || '').trim(),
-                definition: (c.definition || '').trim(),
-                hint: (c.hint || '').trim()
-              }))
-              .filter(c => c.term && c.definition)
-          }))
-          .filter(b => b.cards.length > 0);
-
-        const parsedCards = validBlocks.flatMap(b => b.cards);
-        if (parsedCards.length === 0) {
-          showToast('В скрипте нет ни одной заполненной карточки', 'amber');
-          return;
-        }
-
-        const existing = getDeckById(ed.deckId);
-        if (!existing) {
-          showToast('Исходный блок не найден', 'crimson');
-          return;
-        }
-
-        const firstBlock = validBlocks[0];
-        const hasExplicitBlock = /(?:^|\n)\s*@block\s*:/i.test(ed.scriptText);
-        const hasExplicitDesc = /(?:^|\n)\s*@desc\s*:/i.test(ed.scriptText);
-        const hasExplicitSubj = /(?:^|\n)\s*@subject\s*:/i.test(ed.scriptText);
-        const hasExplicitTopic = /(?:^|\n)\s*@topic\s*:/i.test(ed.scriptText);
-
-        let targetSubjId = ed.subjectId;
-        let targetTopicId = ed.topicId;
-
-        if (hasExplicitSubj && firstBlock.subjectTitle) {
-          const subjTitleClean = normalizeSubjectTitleForMerge(firstBlock.subjectTitle);
-          let targetSubj = state.subjects.find(s =>
-            s.title.toLowerCase() === subjTitleClean.toLowerCase() ||
-            (isHistorySocialSubjectTitle(subjTitleClean) && isHistorySocialSubjectTitle(s.title))
-          );
-          if (!targetSubj) {
-            targetSubj = { id: uid('subj'), title: subjTitleClean, description: '', createdAt: Date.now() };
-            state.subjects.push(targetSubj);
-          }
-          targetSubjId = targetSubj.id;
-        }
-
-        if (hasExplicitTopic && firstBlock.topicTitle) {
-          const topicTitleClean = firstBlock.topicTitle.trim();
-          let targetTopic = state.topics.find(
-            t => t.subjectId === targetSubjId && t.title.toLowerCase() === topicTitleClean.toLowerCase()
-          );
-          if (!targetTopic) {
-            targetTopic = { id: uid('topic'), subjectId: targetSubjId, title: topicTitleClean, description: '', createdAt: Date.now() };
-            state.topics.push(targetTopic);
-          }
-          targetTopicId = targetTopic.id;
-        } else {
-          const validTopic = getTopicsForSubject(targetSubjId).find(t => t.id === targetTopicId);
-          if (!validTopic) {
-            const fallbackTopics = getTopicsForSubject(targetSubjId);
-            if (fallbackTopics.length > 0) targetTopicId = fallbackTopics[0].id;
-            else {
-              const newTop = { id: uid('topic'), subjectId: targetSubjId, title: 'Общая тема', description: '', createdAt: Date.now() };
-              state.topics.push(newTop);
-              targetTopicId = newTop.id;
-            }
-          }
-        }
-
-        const { cards: nextCards, updatedCount, addedCount } = applyScriptCardUpdateWithSrs(ed.cards, parsedCards, mode);
-
-        existing.subjectId = targetSubjId;
-        existing.topicId = targetTopicId;
-        if (hasExplicitBlock && firstBlock.title) existing.title = firstBlock.title;
-        else if (ed.title.trim()) existing.title = ed.title.trim();
-        if (hasExplicitDesc) existing.description = firstBlock.description;
-        existing.cards = nextCards;
-        existing.updatedAt = Date.now();
-
-        const integrity = ensureHierarchyIntegrity(state.subjects, state.topics, state.decks);
-        state.subjects = integrity.subjects;
-        state.topics = integrity.topics;
-        state.decks = integrity.decks;
-
-        state.expandedSubjects[existing.subjectId] = true;
-        state.expandedTopics[existing.topicId] = true;
-        saveState();
-
-        ed.scriptText = '';
-        ed.scriptParsedBlocks = [];
-        ed.scriptWarnings = [];
-
-        showToast(
-          mode === 'merge'
-            ? `Модернизировано: обновлено ${updatedCount}, добавлено ${addedCount} карт.`
-            : `Блок обновлён: ${nextCards.length} карт. (SRS сохранён у ${updatedCount})`,
-          'emerald'
-        );
-        selectDeck(existing.id);
-      };
-
-      const replaceCurBtn = document.getElementById('scriptReplaceCurrentDeckBtn');
-      if (replaceCurBtn) replaceCurBtn.onclick = () => applyCurrentDeckScriptUpdate('replace');
-
-      const mergeCurBtn = document.getElementById('scriptMergeCurrentDeckBtn');
-      if (mergeCurBtn) mergeCurBtn.onclick = () => applyCurrentDeckScriptUpdate('merge');
 
       const appendBtn = document.getElementById('scriptAppendToCurrentDeckBtn');
       if (appendBtn) {
@@ -12109,7 +11074,7 @@ A:
       if (!deck) return;
       const cards = customCardIds
         ? deck.cards.filter(c => customCardIds.includes(c.id))
-        : getFilteredCards(deck);
+        : getFilteredCards(deck).slice(0, Math.max(1, Number(state.deckStudyLimit) || 10));
 
       if (cards.length === 0) {
         showToast('Нет карточек для выбранного фильтра', 'amber');
@@ -12127,7 +11092,6 @@ A:
         reviewIds: [],
         finished: false
       };
-      state._cardEntering = true;
       navigate('flashcards');
     }
 
@@ -12166,7 +11130,6 @@ A:
       f.index++;
       f.flipped = false;
       f.showHint = false;
-      state._cardEntering = true;
       if (f.index >= f.queue.length) {
         f.finished = true;
         const accuracy = f.queue.length ? Math.round((f.knownIds.length / f.queue.length) * 100) : 0;
@@ -12293,9 +11256,6 @@ A:
           </div>
 
           <div class="flashcard-scene" id="flashcardScene">
-            <div class="flashcard-swipe-wrap ${state._cardEntering ? 'swipe-enter' : ''}" id="flashcardSwipeWrap">
-            <div class="swipe-stamp right">✓ Знаю</div>
-            <div class="swipe-stamp left">✗ Повторить</div>
             <div class="flashcard-inner ${f.flipped ? 'flipped' : ''}" id="flashcardInner">
               <div class="flashcard-face flashcard-front">
                 <div class="flashcard-face-top">
@@ -12328,7 +11288,6 @@ A:
                 <div class="flashcard-face-footer">Оцените, насколько хорошо вы знаете ответ</div>
               </div>
             </div>
-            </div>
           </div>
 
           <div class="flashcard-actions">
@@ -12352,7 +11311,6 @@ A:
           </div>
         </div>
       `;
-      state._cardEntering = false;
 
       document.getElementById('fcBackBtn').onclick = () => navigate('deck');
       document.getElementById('fcFlipBtn').onclick = flashFlip;
@@ -12418,11 +11376,28 @@ A:
       }
 
       const scene = document.getElementById('flashcardScene');
-      const swipeWrap = document.getElementById('flashcardSwipeWrap');
-      attachCardSwipeGestures(scene, swipeWrap, {
-        onSwipeRight: () => flashMark(true),
-        onSwipeLeft: () => flashMark(false),
-        onTap: flashFlip
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let swiped = false;
+
+      scene.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+        touchStartY = e.changedTouches[0].clientY;
+        swiped = false;
+      }, { passive: true });
+
+      scene.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          swiped = true;
+          if (dx > 0) flashMark(true);
+          else flashMark(false);
+        }
+      }, { passive: true });
+
+      scene.addEventListener('click', () => {
+        if (!swiped) flashFlip();
       });
     }
 
@@ -14695,6 +13670,7 @@ A:
        14. GLOBAL RENDER, KEYBOARD SHORTCUTS, LIVE SRS/REMINDER LOOP & INIT
        ========================================================================== */
     function render() {
+      if (state.view !== 'hierarchy') restoreHierarchyPanel();
       renderSidebar();
       if (state.view === 'home') renderHomeView();
       else if (state.view === 'analytics') renderAnalyticsView();
