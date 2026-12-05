@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FLASH</title>
+  <title>FLASH · Учебные карточки</title>
+  <meta name="theme-color" content="#141e1c">
+  <meta name="description" content="Учебные карточки, интервальные повторения и тесты.">
    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%23000000'/><path d='M55.5 15.5 c-0.7 0-1.3 0.3-1.6 0.9 L26.4 53 c-0.6 0.8 0 2 1 2 H46 L43 82 c-0.3 0.8 0.5 1.6 1.3 1.2 l28.4-33 c0.6-0.8 0-2-1-2 H53.6 L57 18 c0.3-0.8-0.4-1.6-1.1-1.6 z' fill='%23ffffff' stroke='%23ffffff' stroke-width='3.5' stroke-linejoin='round'/></svg>">
  <style>
   /* ==========================================================================
@@ -3543,6 +3545,115 @@
     .calendar-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
     .calendar-dot.review { background:var(--amber); } .calendar-dot.fresh { background:var(--emerald); }
     @media(max-width:700px) { .calendar-cell { min-height:76px; padding:5px; } .calendar-topic { display:none; } .calendar-count { font-size:10px; } .sidebar-hierarchy-panel.in-main-view .deck-list { grid-template-columns:1fr; } }
+    /* FLASH / Study desk */
+    :root {
+      color-scheme: dark;
+      --bg-primary:#101716; --bg-secondary:#141e1c; --bg-card:#192623;
+      --bg-hover:#22342f; --bg-active:#2a4039; --border:#314741; --border-strong:#45665d;
+      --text-primary:#f1faf6; --text-secondary:#b6c8c0; --text-muted:#9aafa6;
+      --accent-white:#c8f6df; --accent-white-hover:#e3fff0; --accent-black:#10271e;
+      --emerald:#8dedbb; --emerald-bg:#264239; --emerald-border:#4c8069;
+      --amber:#f2cc83; --amber-bg:#493920; --amber-border:#866737;
+      --crimson:#ffaaa9; --crimson-bg:#502e33; --crimson-border:#935957;
+      --srs-step-0:#68867c; --srs-step-1:#ee9d98; --srs-step-2:#ebc17d;
+      --srs-step-3:#a7d895; --srs-step-4:#72d4b0; --srs-step-5:#d2f3e3;
+      --sidebar-width:270px; --radius-sm:11px; --radius-md:15px; --radius-lg:20px; --radius-xl:25px;
+    }
+    [hidden]{display:none!important}
+    .app-shell{
+      background:radial-gradient(ellipse at 86% 0%, #23392d 0%, transparent 42%),
+                 linear-gradient(160deg,#111917,#101716 72%);
+    }
+    .sidebar{background:#131e1b; border-right-color:#263e35; overflow:auto; height:100dvh;}
+    .sidebar-header{padding:21px 16px 15px;gap:12px;border-color:#263e35;}
+    .brand{margin-bottom:3px;}
+    .brand-logo{gap:10px;font-size:19px;letter-spacing:.065em;line-height:1;}
+    .brand-mark{width:37px;height:37px;border-radius:13px;font-size:19px;
+      background:linear-gradient(145deg,#d9fae7,#87cdad);box-shadow:0 4px 18px #01181170;}
+    .brand-label{font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:#b1ccbf;font-weight:650;}
+    .mobile-header{background:#14211eea;border-color:#345046;}
+    .sidebar-nav-primary{padding:12px 12px;gap:4px;}
+    .home-nav-btn{min-height:44px;border-radius:12px;padding-inline:11px;}
+    .home-nav-btn.active{background:#243a32;border-color:#456d5f;color:#e5fff2;}
+    .home-nav-btn.active .home-nav-btn-left svg{color:#92e0bb;}
+    .sidebar-footer{padding:13px 15px;gap:8px;}
+    .previous-copy{width:100%;white-space:normal;}
+    .main-content{padding:35px clamp(22px,3.8vw,60px) 68px;max-width:1320px;}
+    .desk-header{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:25px;}
+    .desk-kicker{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.15em;
+      text-transform:uppercase;font-weight:750;color:#c0dccf;margin-bottom:7px;}
+    .desk-kicker::before{content:"";width:7px;height:7px;border-radius:50%;background:#a6e9c2;}
+    .desk-title{font-size:clamp(35px,4.2vw,59px);letter-spacing:-.065em;font-weight:780;line-height:1.04;}
+    .desk-subtitle{margin-top:7px;color:var(--text-secondary);font-size:14px;}
+    .desk-tools{display:flex;gap:8px;flex-wrap:wrap;}
+    .home-hero,.home-hero.has-due{
+      position:relative;isolation:isolate;overflow:hidden;padding:clamp(20px,3vw,34px);
+      border-color:#4b6e5f;border-radius:25px;gap:26px;
+      background:radial-gradient(ellipse at 102% 6%, #3b604b 0%, transparent 63%),
+                 linear-gradient(128deg,#223931 0%,#1b2c26 69%);
+      box-shadow:0 22px 55px #060e0b50;margin-bottom:21px;
+    }
+    .home-hero::before,.home-hero::after{content:"";position:absolute;z-index:-1;pointer-events:none;
+      border:1px solid #bcf6db24;border-radius:50%;right:-95px;top:-190px;width:460px;height:460px;}
+    .home-hero::after{right:-39px;top:-133px;width:348px;height:348px;}
+    .home-hero-top{gap:23px;align-items:center;}
+    .home-hero-copy{flex:1 1 360px;min-width:0;}
+    .home-hero-title{font-size:clamp(29px,4vw,47px);letter-spacing:-.058em;line-height:1.04;}
+    .home-hero-sub{margin-top:10px;line-height:1.55;max-width:66ch;overflow-wrap:anywhere;}
+    .home-hero-metrics{margin-top:18px;gap:9px;}
+    .hero-metric-box{min-width:136px;padding:10px 12px;background:#13261e99;border-color:#496b5b;}
+    .hero-metric-val{font-size:23px;letter-spacing:-.045em;}
+    .hero-metric-lbl{font-size:11px;}
+    .home-hero-actions{display:grid;grid-template-columns:1fr;gap:8px;min-width:min(100%,230px);}
+    .home-hero-actions .btn{width:100%;padding:11px 15px;min-height:43px;white-space:normal;text-align:center;}
+    .home-hero-actions .btn-primary{min-height:49px;font-weight:750;}
+    .desk-resume{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap;
+      padding:14px 17px;border-radius:16px;margin-bottom:15px;background:#263f34;border:1px solid #4a7562;}
+    .desk-resume strong{display:block;color:#e6fff0;font-size:15px;}
+    .desk-resume span{color:#c1d9cb;font-size:12px;}
+    .desk-resume .btn{white-space:normal;}
+    .proactive-route-grid{gap:16px;}
+    .route-block-card,.dashboard-card,.calendar-panel,.summary-card{background:#192723;border-color:#314a41;}
+    .route-block-card.known-card{border-color:#3a6051;}
+    .route-block-card.forgotten-card{border-color:#66584b;}
+    .dashboard-card-title{font-size:18px;letter-spacing:-.028em;}
+    .flashcard-face{border-color:#4b6b5f;background:linear-gradient(148deg,#233830,#182621);}
+    .flashcard-back{background:linear-gradient(148deg,#25403a,#182923);}
+    .study-topbar .badge{white-space:normal;}
+    .btn{font-weight:620;}
+    .btn-primary{color:#142b22;}
+    .btn-primary:hover:not(:disabled){color:#142b22;}
+    :is(button,input,textarea,select,a,[tabindex]):focus-visible{outline:2px solid #b4f8d4;outline-offset:3px;}
+    .input,.textarea,.select{background-color:#141f1b;}
+    .modal-box{border-color:#466a5b;}
+    @media(max-width:880px){
+      .sidebar{width:min(310px,92vw);}
+      .main-content{padding:23px 15px 56px;}
+      .mobile-header .brand-mark{width:30px;height:30px;border-radius:10px;}
+      .mobile-header .brand-logo{font-size:16px;}
+      .desk-header{margin-bottom:18px;}
+    }
+    @media(max-width:615px){
+      .desk-header{gap:11px;}
+      .desk-title{font-size:39px;}
+      .desk-tools{width:100%;gap:6px;}
+      .desk-tools .btn{flex:1 1 auto;padding:8px 10px;min-height:39px;white-space:normal;}
+      .home-hero-copy{flex-basis:100%;}
+      .home-hero,.home-hero.has-due{padding:19px 16px;gap:18px;border-radius:21px;}
+      .home-hero-title{font-size:34px;}
+      .home-hero-top{gap:15px;}
+      .home-hero-actions{width:100%;}
+      .home-hero-metrics{display:grid;grid-template-columns:1fr 1fr;}
+      .hero-metric-box{min-width:0;padding:9px;}
+      .hero-metric-val{font-size:20px;}
+      .proactive-route-grid{grid-template-columns:1fr;}
+      .route-block-card,.dashboard-card{padding:16px;}
+      .desk-resume .btn{width:100%;}
+    }
+    @media(max-width:385px){.main-content{padding-inline:11px;}.home-hero-title{font-size:30px;}.mobile-header{padding-inline:8px;}.mobile-header .btn-sm{padding-inline:7px;}.desk-title{font-size:35px;}}
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;}
+    }
 </style>
 </head>
 <body>
@@ -3553,7 +3664,7 @@
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
     </button>
     <div class="brand-logo" id="mobileBrandBtn">
-      <span class="brand-mark">F</span>
+      <span class="brand-mark" aria-hidden="true">ϟ</span>
       <span>FLASH</span>
     </div>
     <div style="display:flex; align-items:center; gap:6px;">
@@ -3564,7 +3675,7 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
       </button>
       <button class="btn btn-sm" id="mobileHomeBtn">Учёба</button>
-      <button class="btn btn-primary btn-sm" id="mobileNewDeckBtn">+</button>
+      <button class="btn btn-primary btn-sm" id="mobileNewDeckBtn" aria-label="Создать блок">+</button>
     </div>
   </header>
 
@@ -3576,10 +3687,10 @@
       <div class="sidebar-header">
         <div class="brand">
           <div class="brand-logo" id="sidebarBrandBtn">
-            <span class="brand-mark">F</span>
+            <span class="brand-mark" aria-hidden="true">ϟ</span>
             <span>FLASH</span>
           </div>
-          <span class="badge" style="font-size:11px;">OLED</span>
+          <span class="brand-label">Учебные карточки</span>
         </div>
 
         <div class="sidebar-create-row">
@@ -3601,7 +3712,7 @@
 
         <div class="search-box">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" class="search-input" id="globalSearchInput" placeholder="Поиск предметов, тем, блоков..." autocomplete="off" />
+          <input type="text" class="search-input" id="globalSearchInput" aria-label="Поиск по библиотеке" placeholder="Поиск предметов, тем, блоков..." autocomplete="off" />
         </div>
       </div>
 
@@ -3659,7 +3770,7 @@
           </span>
           <span style="font-size:11px; opacity:0.8; flex-shrink:0;">☁</span>
         </button>
-        <div class="offline-status-bar" id="offlineStatusBar" title="Все данные хранятся локально в вашем браузере и работают без интернета">
+        <div class="offline-status-bar" id="offlineStatusBar" title="Данные хранятся в этом браузере. Без интернета можно продолжить в уже открытой вкладке.">
           <span class="offline-status-left">
             <span class="srs-dot emerald" id="offlineStatusDot"></span>
             <span id="offlineStatusText">Автономно (локально)</span>
@@ -3676,6 +3787,7 @@
             Импорт
           </button>
         </div>
+        <button type="button" class="btn btn-sm previous-copy" id="exportPreviousBtn" hidden>Скачать предыдущую копию</button>
         <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
       </div>
     </aside>
@@ -3685,7 +3797,7 @@
   </div>
 
   <!-- Универсальное модальное окно -->
-  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true">
+  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-box" id="modalBox">
       <div class="modal-title" id="modalTitle"></div>
       <div class="modal-body" id="modalBody"></div>
@@ -3695,7 +3807,7 @@
   </div>
 
   <!-- Контейнер для всплывающих уведомлений -->
-  <div class="toast-container" id="toastContainer"></div>
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
   <script>
     /* ==========================================================================
@@ -3703,6 +3815,8 @@
        ========================================================================== */
     const STORAGE_KEY = 'flash_oled_quizlet_v1';
     const SYNC_STORAGE_KEY = 'flash_oled_cloud_sync_v1';
+    const PREVIOUS_COPY_KEY = 'flash_previous_copy_v1';
+    const SRS_SESSION_KEY = 'flash_srs_session_v1';
     const CLOUD_GIST_FILENAME = 'flash_oled_cloud_sync_v1.json';
     const DEFAULT_SUBJECT_ID = 'subj_base_default';
     const DEFAULT_TOPIC_ID = 'topic_base_default';
@@ -4934,6 +5048,7 @@ A:
         lastNotifiedDate: null
       },
       lastModifiedAt: 0,
+      pristineDemo: false,
       cloudSync: {
         token: '',
         gistId: '',
@@ -5004,6 +5119,7 @@ A:
           rawSubjects = parsed.subjects || null;
           rawTopics = parsed.topics || null;
           rawDecks = parsed.decks || null;
+          state.pristineDemo = parsed.pristineDemo === true;
           if (parsed.studyLog && typeof parsed.studyLog === 'object') {
             state.studyLog = parsed.studyLog;
           }
@@ -5025,8 +5141,9 @@ A:
         console.error('Ошибка чтения localStorage:', err);
       }
 
-      if (!Array.isArray(rawDecks) || rawDecks.length === 0) {
+      if (!Array.isArray(rawDecks)) {
         rawDecks = createDefaultDecks();
+        state.pristineDemo = true;
         migrated = true;
       }
 
@@ -5056,9 +5173,7 @@ A:
         }
       }
 
-      if (migrated) {
-        saveState();
-      }
+      if (migrated) saveState({ skipTouch: true, skipCloudPush: true });
 
       state.subjects.forEach(s => { state.expandedSubjects[s.id] = true; });
       state.topics.forEach(t => { state.expandedTopics[t.id] = true; });
@@ -5074,7 +5189,8 @@ A:
       const skipTouch = Boolean(options && options.skipTouch);
       const skipCloudPush = Boolean(options && options.skipCloudPush);
       if (!skipTouch) {
-        state.lastModifiedAt = Date.now();
+        state.lastModifiedAt = Math.max(Date.now(), state.lastModifiedAt + 1);
+        state.pristineDemo = false;
       }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -5084,6 +5200,7 @@ A:
           studyLog: state.studyLog,
           sessionHistory: state.sessionHistory,
           reminders: state.reminders,
+          pristineDemo: state.pristineDemo,
           lastModifiedAt: state.lastModifiedAt
         }));
         if (!skipCloudPush) {
@@ -5451,6 +5568,8 @@ A:
             username: typeof parsed.username === 'string' ? parsed.username : '',
             avatarUrl: typeof parsed.avatarUrl === 'string' ? parsed.avatarUrl : '',
             lastSyncedAt: typeof parsed.lastSyncedAt === 'number' ? parsed.lastSyncedAt : null,
+            localRevision: typeof parsed.localRevision === 'string' ? parsed.localRevision : null,
+            cloudRevision: typeof parsed.cloudRevision === 'string' ? parsed.cloudRevision : null,
             status: 'idle',
             lastError: ''
           };
@@ -5471,7 +5590,9 @@ A:
           gistId: state.cloudSync.gistId,
           username: state.cloudSync.username,
           avatarUrl: state.cloudSync.avatarUrl,
-          lastSyncedAt: state.cloudSync.lastSyncedAt
+          lastSyncedAt: state.cloudSync.lastSyncedAt,
+          localRevision: state.cloudSync.localRevision || null,
+          cloudRevision: state.cloudSync.cloudRevision || null
         }));
       } catch (err) {
         console.error('Cloud sync config save error:', err);
@@ -5500,6 +5621,10 @@ A:
         dot.style.background = 'var(--amber)';
         txt.textContent = 'Синхронизация...';
         if (mobBtn) mobBtn.classList.add('btn-amber');
+      } else if (cs.status === 'conflict') {
+        dot.style.background = 'var(--amber)';
+        txt.textContent = 'Облако: нужно выбрать копию';
+        if (mobBtn) mobBtn.classList.add('btn-amber');
       } else if (cs.status === 'error') {
         pill.classList.add('error');
         dot.style.background = 'var(--crimson)';
@@ -5518,7 +5643,7 @@ A:
       return {
         app: 'FLASH_OLED_QUIZLET',
         version: 4,
-        lastModifiedAt: state.lastModifiedAt || Date.now(),
+        lastModifiedAt: state.lastModifiedAt,
         subjects: state.subjects,
         topics: state.topics,
         decks: state.decks,
@@ -5547,7 +5672,8 @@ A:
           lastNotifiedDate: parsed.reminders.lastNotifiedDate || null
         };
       }
-      state.lastModifiedAt = typeof parsed.lastModifiedAt === 'number' ? parsed.lastModifiedAt : Date.now();
+      state.lastModifiedAt = typeof parsed.lastModifiedAt === 'number' ? parsed.lastModifiedAt : 0;
+      state.pristineDemo = false;
       state.subjects.forEach(s => {
         if (state.expandedSubjects[s.id] === undefined) state.expandedSubjects[s.id] = true;
       });
@@ -5594,8 +5720,7 @@ A:
       return gists.find(g => g && g.files && g.files[CLOUD_GIST_FILENAME]) || null;
     }
 
-    async function createFlashGist(token) {
-      const payload = buildCloudSnapshotPayload();
+    async function createFlashGist(token, payload = buildCloudSnapshotPayload()) {
       return githubApiRequest('/gists', token, {
         method: 'POST',
         body: {
@@ -5610,8 +5735,7 @@ A:
       });
     }
 
-    async function pushSnapshotToGist(token, gistId) {
-      const payload = buildCloudSnapshotPayload();
+    async function pushSnapshotToGist(token, gistId, payload = buildCloudSnapshotPayload()) {
       return githubApiRequest(`/gists/${gistId}`, token, {
         method: 'PATCH',
         body: {
@@ -5627,57 +5751,103 @@ A:
     async function readSnapshotFromGist(token, gistId) {
       const gist = await githubApiRequest(`/gists/${gistId}`, token);
       const file = gist?.files?.[CLOUD_GIST_FILENAME];
-      if (!file) return null;
+      if (!file) throw new Error('В облаке не найден файл базы. Запись отключена.');
       let rawContent = file.content || '';
       if (file.truncated && file.raw_url) {
         const rawRes = await fetch(file.raw_url);
-        if (rawRes.ok) rawContent = await rawRes.text();
+        if (!rawRes.ok) throw new Error('Не удалось прочитать полную облачную копию. Запись отключена.');
+        rawContent = await rawRes.text();
       }
-      if (!rawContent) return null;
-      return JSON.parse(rawContent);
+      const data = rawContent ? JSON.parse(rawContent) : null;
+      if (!data || !Array.isArray(data.decks) || data.decks.some(d => !d || !Array.isArray(d.cards))) {
+        throw new Error('Облачная копия не распознана. Ни одна копия не заменена.');
+      }
+      return data;
+    }
+
+    function snapshotContent(data) {
+      return JSON.stringify([data.subjects || [], data.topics || [], data.decks || [],
+        data.studyLog || {}, data.sessionHistory || [], data.reminders || {}]);
+    }
+
+    function snapshotRevision(data) {
+      const content = snapshotContent(data);
+      let h1 = 2166136261, h2 = 2654435761;
+      for (let i = 0; i < content.length; i++) {
+        const c = content.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 16777619);
+        h2 = Math.imul(h2 ^ c, 1597334677);
+      }
+      return [data.lastModifiedAt || 0, content.length, h1 >>> 0, h2 >>> 0].join(':');
+    }
+
+    function markSynced(cs, local, cloud) {
+      cs.localRevision = snapshotRevision(local);
+      cs.cloudRevision = snapshotRevision(cloud);
+      cs.lastSyncedAt = Date.now();
+      cs.status = 'idle';
+      cs.lastError = '';
+      saveCloudSyncConfig();
+      updateCloudSyncIndicator();
+    }
+
+    function pauseCloudConflict(cs, silent) {
+      cs.status = 'conflict';
+      cs.lastError = 'Есть разные версии. Автоматическая запись остановлена. Выберите копию в настройках облака.';
+      saveCloudSyncConfig();
+      updateCloudSyncIndicator();
+      if (!silent) showToast('Локальная и облачная копии различаются. Выберите нужную версию.', 'amber');
+      return false;
+    }
+
+    function savePreviousCopy() {
+      const data = { ...buildCloudSnapshotPayload(), exportedAt: new Date().toISOString() };
+      try {
+        localStorage.setItem(PREVIOUS_COPY_KEY, JSON.stringify(data));
+        updatePreviousCopyButton();
+        return true;
+      } catch {
+        showToast('Не хватило памяти для страховочной копии. Скачайте экспорт JSON перед заменой.', 'crimson');
+        return false;
+      }
+    }
+
+    function updatePreviousCopyButton() {
+      const btn = document.getElementById('exportPreviousBtn');
+      if (!btn) return;
+      try { btn.hidden = !localStorage.getItem(PREVIOUS_COPY_KEY); }
+      catch { btn.hidden = true; }
     }
 
     async function connectCloudAccount(rawToken) {
       const token = String(rawToken || '').trim();
-      if (!token) {
-        throw new Error('Введите токен GitHub');
-      }
-
-      state.cloudSync.status = 'syncing';
-      state.cloudSync.lastError = '';
-      updateCloudSyncIndicator();
-
-      const user = await githubApiRequest('/user', token);
-      const existingGist = await findExistingFlashGist(token);
-
-      state.cloudSync.token = token;
-      state.cloudSync.username = user?.login || '';
-      state.cloudSync.avatarUrl = user?.avatar_url || '';
-
-      if (existingGist) {
-        state.cloudSync.gistId = existingGist.id;
-        const cloudData = await readSnapshotFromGist(token, existingGist.id);
-        const cloudTs = typeof cloudData?.lastModifiedAt === 'number' ? cloudData.lastModifiedAt : 0;
-        const localTs = state.lastModifiedAt || 0;
-
-        if (cloudData && (cloudTs >= localTs || localTs === 0)) {
-          applyCloudSnapshotPayload(cloudData);
+      if (!token) throw new Error('Введите токен GitHub');
+      if (cloudSyncInFlight) return false;
+      cloudSyncInFlight = true;
+      try {
+        const user = await githubApiRequest('/user', token);
+        const existing = await findExistingFlashGist(token);
+        const cloud = existing ? await readSnapshotFromGist(token, existing.id) : null;
+        const local = buildCloudSnapshotPayload();
+        const created = existing || await createFlashGist(token, local);
+        const cs = state.cloudSync;
+        Object.assign(cs, {
+          token, username: user?.login || '', avatarUrl: user?.avatar_url || '',
+          gistId: created.id, localRevision: null, cloudRevision: null,
+          lastSyncedAt: null, status: 'idle', lastError: ''
+        });
+        if (!cloud || snapshotContent(local) === snapshotContent(cloud)) {
+          markSynced(cs, local, cloud || local);
+        } else if (state.pristineDemo) {
+          if (!applyCloudSnapshotPayload(cloud)) throw new Error('Не удалось открыть облачную копию');
+          markSynced(cs, buildCloudSnapshotPayload(), cloud);
         } else {
-          await pushSnapshotToGist(token, existingGist.id);
+          pauseCloudConflict(cs, true);
         }
-      } else {
-        const created = await createFlashGist(token);
-        state.cloudSync.gistId = created.id;
-      }
-
-      state.cloudSync.lastSyncedAt = Date.now();
-      state.cloudSync.status = 'idle';
-      state.cloudSync.lastError = '';
-      saveCloudSyncConfig();
-      updateCloudSyncIndicator();
-      render();
-      if (state.cloudSync.token) {
-        syncWithCloud({ direction: 'auto', silent: true });
+        render();
+        return true;
+      } finally {
+        cloudSyncInFlight = false;
       }
     }
 
@@ -5690,7 +5860,6 @@ A:
         updateCloudSyncIndicator();
         return false;
       }
-
       cloudSyncInFlight = true;
       cs.status = 'syncing';
       cs.lastError = '';
@@ -5699,51 +5868,37 @@ A:
       try {
         if (!cs.gistId) {
           const existing = await findExistingFlashGist(cs.token);
-          if (existing) {
-            cs.gistId = existing.id;
-          } else {
-            const created = await createFlashGist(cs.token);
-            cs.gistId = created.id;
-            cs.lastSyncedAt = Date.now();
-            cs.status = 'idle';
-            saveCloudSyncConfig();
-            updateCloudSyncIndicator();
-            if (!silent) showToast('Облачная база создана', 'emerald');
-            return true;
-          }
+          if (!existing) throw new Error('Облачная копия не найдена. Подключите аккаунт заново, чтобы создать новую.');
+          cs.gistId = existing.id;
         }
+        const cloud = await readSnapshotFromGist(cs.token, cs.gistId);
+        const local = buildCloudSnapshotPayload();
+        // Copy once: edits during the request must not be marked as synced.
+        const same = snapshotContent(local) === snapshotContent(cloud);
+        const based = Boolean(cs.localRevision && cs.cloudRevision);
+        const localUnchanged = based && cs.localRevision === snapshotRevision(local);
+        const cloudUnchanged = based && cs.cloudRevision === snapshotRevision(cloud);
 
-        if (direction === 'push') {
-          await pushSnapshotToGist(cs.token, cs.gistId);
-          if (!silent) showToast('Прогресс выгружен в облако', 'emerald');
-        } else if (direction === 'pull') {
-          const cloudData = await readSnapshotFromGist(cs.token, cs.gistId);
-          if (cloudData && applyCloudSnapshotPayload(cloudData)) {
-            render();
-            if (!silent) showToast('Прогресс загружен из облака', 'emerald');
+        if (same || (direction === 'auto' && localUnchanged && cloudUnchanged)) {
+          markSynced(cs, local, cloud);
+          if (!silent) showToast('Обе копии актуальны', 'emerald');
+        } else if (direction === 'pull' || (direction === 'auto' && (state.pristineDemo || (localUnchanged && !cloudUnchanged)))) {
+          if (direction === 'pull' && !state.pristineDemo && !savePreviousCopy()) {
+            return pauseCloudConflict(cs, true);
           }
+          if (!applyCloudSnapshotPayload(cloud)) throw new Error('Не удалось открыть облачную копию');
+          markSynced(cs, buildCloudSnapshotPayload(), cloud);
+          render();
+          if (!silent) showToast('Загружена облачная копия', 'emerald');
+        } else if (direction === 'push' || (direction === 'auto' && cloudUnchanged && !localUnchanged && !state.pristineDemo)) {
+          const sent = JSON.parse(JSON.stringify(local));
+          await pushSnapshotToGist(cs.token, cs.gistId, sent);
+          markSynced(cs, sent, sent);
+          if (snapshotRevision(buildCloudSnapshotPayload()) !== snapshotRevision(sent)) scheduleCloudPush();
+          if (!silent) showToast('Прогресс сохранён в облаке', 'emerald');
         } else {
-          const cloudData = await readSnapshotFromGist(cs.token, cs.gistId);
-          const cloudTs = typeof cloudData?.lastModifiedAt === 'number' ? cloudData.lastModifiedAt : 0;
-          const localTs = state.lastModifiedAt || 0;
-
-          if (cloudData && cloudTs > localTs) {
-            applyCloudSnapshotPayload(cloudData);
-            render();
-            if (!silent) showToast('Загружены свежие данные из облака', 'emerald');
-          } else if (localTs > cloudTs || !cloudData) {
-            await pushSnapshotToGist(cs.token, cs.gistId);
-            if (!silent) showToast('Синхронизировано с облаком', 'emerald');
-          } else if (!silent) {
-            showToast('Все данные уже актуальны', 'emerald');
-          }
+          return pauseCloudConflict(cs, silent);
         }
-
-        cs.lastSyncedAt = Date.now();
-        cs.status = 'idle';
-        cs.lastError = '';
-        saveCloudSyncConfig();
-        updateCloudSyncIndicator();
         return true;
       } catch (err) {
         console.error('Cloud sync error:', err);
@@ -5838,7 +5993,11 @@ A:
                 connectCloudAccount(token)
                   .then(() => {
                     closeModal();
-                    showToast(`Аккаунт @${state.cloudSync.username || 'GitHub'} подключён!`, 'emerald');
+                    if (state.cloudSync.status === 'conflict') {
+                      openCloudSyncModal();
+                    } else {
+                      showToast(`Аккаунт @${state.cloudSync.username || 'GitHub'} подключён!`, 'emerald');
+                    }
                   })
                   .catch((err) => {
                     state.cloudSync.status = 'error';
@@ -5865,7 +6024,7 @@ A:
       const lastSyncText = cs.lastSyncedAt ? formatDateTime(cs.lastSyncedAt) : 'Ещё не выполнялась';
       openModal({
         title: 'Облачный аккаунт',
-        body: 'Прогресс автоматически синхронизируется с вашим приватным хранилищем на GitHub после изменений и при открытии сайта.',
+        body: 'FLASH синхронизирует изменения, когда понятно, какая копия обновилась. Если две версии расходятся, приложение остановится и попросит выбрать.',
         extraHtml: `
           <div style="display:flex; flex-direction:column; gap:12px;">
             <div class="sync-account-card">
@@ -5875,7 +6034,7 @@ A:
                 <div style="font-size:12px; color:var(--text-secondary);">Последняя синхронизация: ${escapeHtml(lastSyncText)}</div>
                 ${cs.lastError ? `<div style="font-size:12px; color:var(--crimson); margin-top:2px;">${escapeHtml(cs.lastError)}</div>` : ''}
               </div>
-              <span class="badge ${cs.status === 'error' ? 'badge-crimson' : 'badge-emerald'}">${cs.status === 'error' ? 'Ошибка' : 'Активно'}</span>
+              <span class="badge ${cs.status === 'conflict' ? 'badge-amber' : cs.status === 'error' ? 'badge-crimson' : 'badge-emerald'}">${cs.status === 'conflict' ? 'Выбор копии' : cs.status === 'error' ? 'Ошибка' : 'Активно'}</span>
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -5892,20 +6051,25 @@ A:
             label: 'Синхронизировать',
             className: 'btn-primary',
             onClick: () => {
-              syncWithCloud({ direction: 'auto', silent: false });
+              syncWithCloud({ direction: 'auto', silent: false }).then(() => {
+                if (isModalOpen() && document.getElementById('cloudPullBtn')) openCloudSyncModal();
+              });
+              return false;
             }
           }
         ]
       });
 
       document.getElementById('cloudPullBtn').onclick = async () => {
-        await syncWithCloud({ direction: 'pull', silent: false });
-        closeModal();
+        if (!confirm('Заменить локальную базу облачной? Предыдущую локальную версию можно будет скачать из бокового меню.')) return;
+        if (await syncWithCloud({ direction: 'pull', silent: false })) closeModal();
+        else openCloudSyncModal();
       };
 
       document.getElementById('cloudPushBtn').onclick = async () => {
-        await syncWithCloud({ direction: 'push', silent: false });
-        closeModal();
+        if (!confirm('Заменить облачную базу данными из этого браузера? Прогресс с другого устройства не будет объединён.')) return;
+        if (await syncWithCloud({ direction: 'push', silent: false })) closeModal();
+        else openCloudSyncModal();
       };
 
       document.getElementById('cloudDisconnectBtn').onclick = () => {
@@ -6010,6 +6174,7 @@ A:
 
     function openModal({ title, body, extraHtml = '', actions = [] }) {
       const overlay = document.getElementById('modalOverlay');
+      if (activeModalCleanup) activeModalCleanup();
       document.getElementById('modalTitle').textContent = title;
       document.getElementById('modalBody').innerHTML = body;
       document.getElementById('modalExtra').innerHTML = extraHtml;
@@ -6816,6 +6981,8 @@ A:
       const dueCountToday = todayPlan.items.length;
       const estMinutes = estimateStudyMinutes(dueCountToday);
       const hasTodayWork = dueCountToday > 0;
+      const quickIds = quickReviewIds(now);
+      const pendingSrs = hasPendingSrs() ? state.srs : null;
 
       let heroStatusLine = '';
       if (overview.totalCards === 0) {
@@ -6881,26 +7048,33 @@ A:
       }).join('');
 
       main.innerHTML = `
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom: 16px;">
+        <header class="desk-header">
           <div>
-            <h1 style="font-size: 26px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.2;">Моя учёба</h1>
-            <div style="font-size: 13.5px; color: var(--text-secondary); margin-top: 3px;">Персональный маршрут обучения на сегодня</div>
+            <div class="desk-kicker">FLASH / Учебный стол</div>
+            <h1 class="desk-title">Моя учёба</h1>
+            <p class="desk-subtitle">${escapeHtml(new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(now))}</p>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" id="homeLoadScriptBtn">${ICONS.code} Загрузить блоки по скрипту</button>
+          <div class="desk-tools">
+            <button class="btn btn-sm" id="homeLoadScriptBtn">${ICONS.code} Импорт блоков</button>
             <button class="btn btn-sm" id="homeNewSubjectBtn">+ Предмет</button>
-            <button class="btn btn-sm" id="homeNewDeckBtn">+ Блок вручную</button>
+            <button class="btn btn-sm" id="homeNewDeckBtn">+ Блок</button>
           </div>
-        </div>
+        </header>
+        ${pendingSrs ? `
+          <section class="desk-resume" aria-label="Незаконченное повторение">
+            <div><strong>Есть незаконченное повторение</strong><span>${escapeHtml(pendingSrs.scopeTitle)} · Осталось: ${pendingSrs.queue.length}</span></div>
+            <button class="btn btn-primary" id="homeResumeSrsBtn">Продолжить занятие</button>
+          </section>
+        ` : ''}
 
         <!-- ШАГ 1: ЧТО НУЖНО ВЫУЧИТЬ СЕГОДНЯ -->
         <section class="home-hero ${hasTodayWork ? 'has-due' : ''}">
           <div class="home-hero-top">
-            <div style="flex: 1; min-width: 260px;">
+            <div class="home-hero-copy">
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <span class="badge ${hasTodayWork ? 'badge-amber' : 'badge-emerald'}">Шаг 1 · Маршрут дня</span>
+                <span class="badge ${hasTodayWork ? 'badge-amber' : 'badge-emerald'}">План на сегодня</span>
               </div>
-              <h2 class="home-hero-title" style="margin-top: 8px;">Что нужно выучить сегодня</h2>
+              <h2 class="home-hero-title" style="margin-top: 8px;">Сегодняшнее занятие</h2>
               <div class="home-hero-sub">${heroStatusLine}</div>
 
               <div class="home-hero-metrics">
@@ -6908,11 +7082,11 @@ A:
                   <span class="hero-metric-val" style="color: ${hasTodayWork ? 'var(--amber)' : 'var(--emerald)'};">
                     ${dueCountToday} ${pluralRu(dueCountToday, 'карточка', 'карточки', 'карточек')}
                   </span>
-                  <span class="hero-metric-lbl">Карточек в плане на сегодня</span>
+                  <span class="hero-metric-lbl">В плане на сегодня</span>
                 </div>
                 <div class="hero-metric-box">
                   <span class="hero-metric-val">~${estMinutes} мин</span>
-                  <span class="hero-metric-lbl">Расчётное время (~15 сек / карт.)</span>
+                  <span class="hero-metric-lbl">Примерное время</span>
                 </div>
               </div>
             </div>
@@ -6929,6 +7103,9 @@ A:
                   ${ICONS.clock} Начать сегодняшнее занятие (досрочно)
                 </button>
               `}
+              ${quickIds.length ? `
+                <button class="btn" id="homeQuickStudyBtn">${ICONS.clock} Короткое повторение · ${quickIds.length} карт.</button>
+              ` : ''}
             </div>
           </div>
 
@@ -6944,7 +7121,7 @@ A:
             <div style="display:flex; flex-direction:column; gap:14px;">
               <div class="dashboard-card-header">
                 <div>
-                  <span class="badge badge-emerald" style="margin-bottom: 6px;">Шаг 2 · База знаний</span>
+                  <span class="badge badge-emerald" style="margin-bottom: 6px;">Прогресс</span>
                   <h2 class="dashboard-card-title">Что ты уже знаешь</h2>
                   <div class="dashboard-card-sub">Усвоенные карточки и общий процент прогресса</div>
                 </div>
@@ -7254,6 +7431,14 @@ A:
         </section>
       `;
 
+      const resumeBtn = document.getElementById('homeResumeSrsBtn');
+      if (resumeBtn) resumeBtn.onclick = () => navigate('srs');
+      const quickBtn = document.getElementById('homeQuickStudyBtn');
+      if (quickBtn) quickBtn.onclick = () => {
+        const ids = quickReviewIds();
+        if (!ids.length) return showToast('Сейчас нечего повторять', 'amber');
+        startSrsSession({scopeType:'global', scopeTitle:'Короткое повторение', backView:'home', customCardIds:ids});
+      };
       const startTodayBtn = document.getElementById('homeStartTodaySessionBtn');
       if (startTodayBtn) {
         startTodayBtn.onclick = () => {
@@ -7263,7 +7448,7 @@ A:
             scopeTitle: 'Сегодняшнее занятие',
             backView: 'home',
             earlyMode: false,
-            customCardIds: overview.todaySessionCardIds
+            customCardIds: todayPlan.items.map(item => item.card.id)
           });
         };
       }
@@ -7378,7 +7563,7 @@ A:
 
       // Сначала сохраняем уже назначенные будущие повторения.
       const futureReviews = all.filter(x => !isCardNew(x.card) &&
-        Number(x.card.nextReviewAt) > nowTs && !x.card.mastered)
+        Number(x.card.nextReviewAt) > nowTs)
         .sort((a, b) => a.card.nextReviewAt - b.card.nextReviewAt);
       for (const item of futureReviews) {
         const dueDate = new Date(item.card.nextReviewAt);
@@ -9261,6 +9446,7 @@ A:
         return;
       }
 
+      if (hasPendingSrs() && !confirm('Начать новое повторение вместо текущего? Уже выставленные оценки сохранятся.')) return;
       state.srs = {
         scopeType,
         scopeId,
@@ -9280,6 +9466,7 @@ A:
         finished: false
       };
 
+      persistSrsSession();
       navigate('srs');
     }
 
@@ -9399,10 +9586,45 @@ A:
       });
     }
 
+    function hasPendingSrs() {
+      return Boolean(state.srs && !state.srs.finished && Array.isArray(state.srs.queue) && state.srs.queue.length);
+    }
+
+    function persistSrsSession() {
+      try {
+        if (hasPendingSrs()) localStorage.setItem(SRS_SESSION_KEY, JSON.stringify(state.srs));
+        else localStorage.removeItem(SRS_SESSION_KEY);
+      } catch { /* The saved grades are kept separately. */ }
+    }
+
+    function restoreSrsSession() {
+      try {
+        const session = JSON.parse(localStorage.getItem(SRS_SESSION_KEY) || 'null');
+        if (!session || session.finished || !Array.isArray(session.queue) || !Array.isArray(session.completedIds)) return;
+        session.queue = session.queue.filter(id => typeof id === 'string' && findCardAcrossDecks(id));
+        if (!session.queue.length) {
+          localStorage.removeItem(SRS_SESSION_KEY);
+          return;
+        }
+        session.backView = 'home';
+        session.relearningIds = session.relearningIds || {};
+        session.finalStepByCard = session.finalStepByCard || {};
+        session.ratingsCount = session.ratingsCount || { again: 0, hard: 0, good: 0 };
+        state.srs = session;
+      } catch { /* Do not block opening the library. */ }
+    }
+
+    function quickReviewIds(now = Date.now(), limit = 40) {
+      return state.decks.flatMap(d => d.cards).filter(card => isCardDue(card, now))
+        .sort((a, b) => (a.nextReviewAt ?? Infinity) - (b.nextReviewAt ?? Infinity))
+        .slice(0, limit).map(c => c.id);
+    }
+
     function srsFlip() {
       const S = state.srs;
       if (!S || S.finished) return;
       S.flipped = !S.flipped;
+      persistSrsSession();
       renderSrsView();
     }
 
@@ -9460,6 +9682,7 @@ A:
 
       S.flipped = false;
       S.showHint = false;
+      persistSrsSession();
 
       renderSidebar();
       renderSrsView();
@@ -9730,6 +9953,7 @@ A:
       document.getElementById('srsSwapSideBtn').onclick = () => {
         S.frontSide = S.frontSide === 'term' ? 'definition' : 'term';
         S.flipped = false;
+        persistSrsSession();
         renderSrsView();
       };
 
@@ -13613,6 +13837,7 @@ A:
                 label: 'Заменить всю базу',
                 className: 'btn-crimson',
                 onClick: () => {
+                  if (!savePreviousCopy()) return false;
                   const res = ensureHierarchyIntegrity(incomingSubjects, incomingTopics, normalizedDecks);
                   state.subjects = res.subjects;
                   state.topics = res.topics;
@@ -13620,9 +13845,15 @@ A:
                   if (parsed.studyLog && typeof parsed.studyLog === 'object') {
                     state.studyLog = parsed.studyLog;
                   }
-                  if (Array.isArray(parsed.sessionHistory)) {
-                    state.sessionHistory = parsed.sessionHistory;
-                  }
+                  state.sessionHistory = Array.isArray(parsed.sessionHistory) ? parsed.sessionHistory : [];
+                  state.studyLog = parsed.studyLog && typeof parsed.studyLog === 'object' && !Array.isArray(parsed.studyLog) ? parsed.studyLog : {};
+                  state.reminders = {
+                    enabled: Boolean(parsed.reminders?.enabled),
+                    time: typeof parsed.reminders?.time === 'string' && /^\d{2}:\d{2}$/.test(parsed.reminders.time) ? parsed.reminders.time : '19:00',
+                    lastNotifiedDate: parsed.reminders?.lastNotifiedDate || null
+                  };
+                  state.srs = null;
+                  persistSrsSession();
                   state.subjects.forEach(s => { state.expandedSubjects[s.id] = true; });
                   state.topics.forEach(t => { state.expandedTopics[t.id] = true; });
                   state.activeDeckId = state.decks[0]?.id || null;
@@ -13769,6 +14000,7 @@ A:
 
     function initApp() {
       loadState();
+      restoreSrsSession();
       loadCloudSyncConfig();
 
       document.getElementById('navHomeBtn').onclick = selectHome;
@@ -13788,7 +14020,7 @@ A:
       document.getElementById('sidebarAddSubjectBtn').onclick = () => openCreateSubjectModal();
       document.getElementById('newDeckBtn').onclick = () => openEditor(null, null, null, 'manual');
       document.getElementById('sidebarLoadScriptBtn').onclick = () => openEditor(null, null, null, 'script');
-      document.getElementById('mobileNewDeckBtn').onclick = () => openEditor(null, null, null, 'script');
+      document.getElementById('mobileNewDeckBtn').onclick = () => openEditor(null, null, null, 'manual');
 
       document.getElementById('mobileMenuBtn').onclick = () => {
         document.getElementById('sidebar').classList.toggle('open');
@@ -13804,6 +14036,14 @@ A:
       };
 
       document.getElementById('exportAllBtn').onclick = exportAllJson;
+      const previousBtn = document.getElementById('exportPreviousBtn');
+      previousBtn.onclick = () => {
+        try {
+          const raw = localStorage.getItem(PREVIOUS_COPY_KEY);
+          if (raw) downloadJson(JSON.parse(raw), 'flash-previous-backup.json');
+        } catch { showToast('Не удалось прочитать предыдущую копию', 'crimson'); }
+      };
+      updatePreviousCopyButton();
 
       const fileInput = document.getElementById('jsonFileInput');
       document.getElementById('importJsonBtn').onclick = () => {
