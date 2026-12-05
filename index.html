@@ -3654,6 +3654,30 @@
     @media(prefers-reduced-motion:reduce){
       *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;}
     }
+
+    .study-primary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:17px 0 15px}
+    .study-primary-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px;min-width:0;
+      border:1px solid #416458;border-radius:20px;background:linear-gradient(148deg,#29453b,#1d2c26)}
+    .study-primary-card + .study-primary-card{background:linear-gradient(148deg,#20332b,#192722);border-color:#354f44}
+    .study-primary-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:#c5f8dd;background:#3a5b4b}
+    .study-primary-card h2{font-size:23px;letter-spacing:-.035em;margin:0 0 4px;line-height:1.15}
+    .study-primary-card p{color:var(--text-secondary);font-size:13px;line-height:1.5}
+    .study-primary-card .btn{margin-top:auto;white-space:normal;text-align:center;min-height:40px}
+    .study-more{border:1px solid var(--border);background:var(--bg-secondary);border-radius:15px;margin-bottom:19px}
+    .study-more summary{cursor:pointer;padding:12px 15px;font-weight:650;color:var(--text-primary)}
+    .study-more-body{padding:0 14px 5px}
+    .self-intro{margin:12px 0 21px}
+    .self-intro h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin-bottom:8px;letter-spacing:-.04em}
+    .self-intro p{color:var(--text-secondary);max-width:70ch}
+    .self-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:9px}
+    .self-compare>div{background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:11px 13px;min-width:0}
+    .self-compare p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px;color:var(--text-secondary)}
+    .self-controls{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+    .self-controls .btn{min-height:37px;white-space:normal}
+    .graded-partial,.feedback-banner.partial{border-color:var(--amber-border)}
+    textarea.test-written-input,textarea.cp-written-input,textarea.learn-written-input{width:100%;resize:vertical;min-height:95px}
+    .written-input-row:has(textarea){flex-wrap:wrap}
+    @media(max-width:600px){.study-primary{grid-template-columns:1fr;gap:9px}.study-primary-card{padding:15px}.study-primary-card .btn{width:100%}.study-more-body{padding-inline:7px}}
 </style>
 </head>
 <body>
@@ -6109,17 +6133,112 @@ A:
         .trim();
     }
 
+    function normalizeDateAnswer(input) {
+      let s = String(input || '').toLocaleLowerCase('ru').replace(/ё/g, 'е')
+        .replace(/[‐‑‒–—−]/g, '-').replace(/\u00a0/g, ' ').trim();
+      const bc = /\s*до\s+н\.?\s*э\.?$/u.test(s);
+      s = s.replace(/\s*(?:до\s+)?н\.?\s*э\.?$/u, '').trim();
+      const era = bc ? 'bc' : 'ad';
+      s = s.replace(/\s*(?:гг?\.?|год(?:а|ов|ы)?)[.]?$/u, '').trim();
+      const canonical = (year, month, day) => {
+        year=+year; month=+month; day=+day;
+        const maxDays = [31, (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)) ? 29 : 28,31,30,31,30,31,31,30,31,30,31];
+        return year && month>=1 && month<=12 && day>=1 && day<=maxDays[month-1] ? era+':day:'+year+':'+month+':'+day : null;
+      };
+      let m = s.match(/^(\d{3,4})-(\d{1,2})-(\d{1,2})$/u);
+      if (m) return canonical(m[1],m[2],m[3]);
+      m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{3,4})$/u);
+      if (m) return canonical(m[3],m[2],m[1]);
+      m = s.match(/^(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+(\d{3,4})$/u);
+      if (m) return canonical(m[3],['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'].indexOf(m[2])+1,m[1]);
+      m = s.match(/^(?:с\s+)?(\d{3,4})(?:\s*(?:гг?\.?|год(?:а|ов|ы)?))?\s*(?:-|по|до)\s*(\d{3,4})$/u);
+      if (m && +m[1] && +m[2]) return era+':years:'+(+m[1])+':'+(+m[2]);
+      m = s.match(/^(\d{3,4})$/u);
+      return m && +m[1] ? era+':year:'+(+m[1]) : null;
+    }
+
+    function isExtendedAnswer(expected) {
+      const t=String(expected || '').trim();
+      const list=t.match(/(?:^|[\s;])\d{1,2}[).](?=\s+\p{L})/gu) || [];
+      return list.length>=2 || t.length>=100 || t.split(/\s+/u).length>=19 || t.split(/\r?\n/u).filter(Boolean).length>=3;
+    }
+
     function isWrittenAnswerCorrect(userInput, expected) {
       const normUser = normalizeAnswer(userInput);
       const normExpected = normalizeAnswer(expected);
       if (!normUser) return false;
+      const canonicalUser = normalizeDateAnswer(userInput);
+      const canonicalExpected = normalizeDateAnswer(expected);
+      if (canonicalUser && canonicalExpected) return canonicalUser === canonicalExpected;
       if (normUser === normExpected) return true;
+      if (isExtendedAnswer(expected)) return false;
+      // Do not mistake date separators, fractions, or enumerated points for alternatives.
+      const variants = String(expected).split(/\s+\/\s+/u).filter(Boolean);
+      return variants.length>1 && variants.every(x=>x.trim().split(/\s+/u).length<=7 && /\p{L}/u.test(x)) &&
+        variants.some(v => normalizeAnswer(v) === normUser ||
+          (canonicalUser && normalizeDateAnswer(v) === canonicalUser));
+    }
 
-      const variants = String(expected)
-        .split(/[;/]/)
-        .map(v => normalizeAnswer(v))
-        .filter(Boolean);
-      return variants.includes(normUser);
+    function needsWrittenSelfCheck(q) {
+      return q.type === 'written' && isExtendedAnswer(q.correctAnswer) &&
+        !!String(q.userAnswer || '').trim() && !isWrittenAnswerCorrect(q.userAnswer, q.correctAnswer);
+    }
+
+    const SELF_GRADES = { full:'Вспомнил всё', partial:'Вспомнил часть', missed:'Не вспомнил' };
+    function normalizedAnswerIsCorrect(q) {
+      if (q.type === 'mc') return q.userAnswer === q.correctAnswer;
+      if (q.type === 'tf') return q.userAnswer === q.expectedBool;
+      if (q.selfGrade) return q.selfGrade === 'full';
+      return isWrittenAnswerCorrect(q.userAnswer, q.correctAnswer);
+    }
+
+    function renderWrittenSelfCheck(main, questions, commit, goBack) {
+      const items=questions.flatMap((q,i)=>needsWrittenSelfCheck(q)?[{q,i}]:[]);
+      const left=items.filter(({q})=>!q.selfGrade).length;
+      main.innerHTML = `
+        <div class="study-topbar"><button class="btn btn-sm" id="selfBackBtn">К блоку</button></div>
+        <section class="self-intro"><h1 id="selfCheckTitle" tabindex="-1">Сверьте развёрнутые ответы</h1>
+          <p>Сравните смысл ответа с карточкой. Совпадение слово в слово не требуется. Частичные ответы попадут в повтор ошибок.</p>
+        </section>
+        <div class="test-list">${items.map(({q,i})=>`
+          <article class="test-question-card">
+            <span class="badge">Вопрос ${i+1}</span>
+            <h2 class="test-prompt-text">${escapeHtml(q.prompt)}</h2>
+            <div class="self-compare">
+              <div><strong>Ваш ответ</strong><p>${escapeHtml(q.userAnswer)}</p></div>
+              <div><strong>Ответ в карточке</strong><p>${escapeHtml(q.correctAnswer)}</p></div>
+            </div>
+            <div class="self-controls" aria-label="Самооценка, вопрос ${i+1}">
+              ${Object.entries(SELF_GRADES).map(([v,label])=>`<button type="button" class="btn btn-sm ${q.selfGrade===v?'btn-primary':''}" data-self-i="${i}" data-self-v="${v}" aria-pressed="${q.selfGrade===v}">${label}</button>`).join('')}
+            </div>
+          </article>`).join('')}</div>
+        <div class="test-submit-bar">
+          <span id="selfCheckRemaining" aria-live="polite">${left ? 'Осталось сверить: '+left : 'Все развёрнутые ответы сверены'}</span>
+          <button type="button" class="btn btn-primary" id="selfCheckDoneBtn" ${left?'disabled':''}>Посмотреть результат</button>
+        </div>`;
+      document.getElementById('selfBackBtn').onclick=goBack;
+      main.querySelectorAll('[data-self-i]').forEach(btn=>{btn.onclick=()=>{
+        questions[Number(btn.dataset.selfI)].selfGrade=btn.dataset.selfV;
+        const group=btn.closest('.self-controls');
+        group.querySelectorAll('[data-self-v]').forEach(other=>{
+          const active=other===btn;
+          other.classList.toggle('btn-primary',active);
+          other.setAttribute('aria-pressed',String(active));
+        });
+        const remaining=items.filter(({q})=>!q.selfGrade).length;
+        document.getElementById('selfCheckRemaining').textContent=remaining ? 'Осталось сверить: '+remaining : 'Все развёрнутые ответы сверены';
+        document.getElementById('selfCheckDoneBtn').disabled=remaining>0;
+      };});
+      document.getElementById('selfCheckDoneBtn').onclick=commit;
+    }
+
+    function writtenFieldHtml(expected, cls, indexAttr, idx, value='', isGraded=false) {
+      const common = `class="input ${cls}" ${indexAttr}="${idx}" aria-label="${typeof idx==='number'?'Ответ на вопрос '+(idx+1):'Ваш ответ'}" placeholder="Введите ответ..." autocomplete="off" ${isGraded?'readonly':''}`;
+      const safe = escapeHtml(value || '');
+      return isExtendedAnswer(expected)
+        ? `<textarea ${common} rows="4">
+${safe}</textarea>`
+        : `<input type="text" ${common} value="${safe}" />`;
     }
 
     function formatSeconds(ms) {
@@ -8855,6 +8974,8 @@ A:
     /* ==========================================================================
        6. VIEW: DECK OVERVIEW («УЧЕБНЫЙ БЛОК / КОЛОДА» — УРОВЕНЬ 3)
        ========================================================================== */
+    const expandedDeckModes = new Set();
+
     function renderDeckView() {
       const main = document.getElementById('mainView');
       const deck = getActiveDeck();
@@ -8885,6 +9006,8 @@ A:
       const srsStats = getDeckSrsStats(deck, now);
       const filteredCards = getFilteredCards(deck);
       const canStudy = filteredCards.length > 0;
+      const primaryDue = filteredCards.filter(c=>isCardDue(c,now))
+        .sort((a,b)=>(a.nextReviewAt??Infinity)-(b.nextReviewAt??Infinity));
 
       const cardQuery = (state.deckCardSearch || state.globalSearch).trim().toLowerCase();
       const visibleListCards = deck.cards.filter(c => {
@@ -8987,6 +9110,22 @@ A:
           </div>
         </section>
 
+        <section class="study-primary" aria-label="Начать занятие">
+          <div class="study-primary-card">
+            <div class="study-primary-icon">${ICONS.brain}</div>
+            <div><h2>Учить</h2><p>Карточки возвращаются по расписанию. Ошибки повторяются в том же подходе.</p></div>
+            <button type="button" class="btn btn-primary" id="learnPrimaryBtn" ${!canStudy?'disabled':''}>${primaryDue.length?'Начать повторение':'Повторить досрочно'}</button>
+          </div>
+          <div class="study-primary-card">
+            <div class="study-primary-icon">${ICONS.test}</div>
+            <div><h2>Проверить себя</h2><p>Пройдите тест и сразу повторите только то, в чём ошиблись.</p></div>
+            <button type="button" class="btn" id="testPrimaryBtn" ${!canStudy?'disabled':''}>Открыть тест</button>
+          </div>
+        </section>
+
+        <details class="study-more" id="otherModes" ${expandedDeckModes.has(deck.id)?'open':''}>
+          <summary>Другие режимы и настройки</summary>
+          <div class="study-more-body">
         <section class="stats-grid">
           <div class="stat-card">
             <span class="stat-label">Всего карточек</span>
@@ -9112,6 +9251,9 @@ A:
           </button>
         </section>
 
+          </div>
+        </details>
+
         <section>
           <div class="cards-section-header">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -9168,6 +9310,15 @@ A:
       `;
 
       document.getElementById('bcHomeBtn').onclick = selectHome;
+      const other = document.getElementById('otherModes');
+      other.ontoggle = () => other.open ? expandedDeckModes.add(deck.id) : expandedDeckModes.delete(deck.id);
+      document.getElementById('learnPrimaryBtn').onclick=()=>{
+        // Use the block's due cards first without waiting for its calendar allocation.
+        if (!canStudy) return;
+        const pool=primaryDue.length?primaryDue:[...filteredCards].sort((a,b)=>(a.nextReviewAt??Infinity)-(b.nextReviewAt??Infinity));
+        startSrsSession({scopeType:'deck',scopeId:deck.id,scopeTitle:deck.title,backView:'deck',earlyMode:!primaryDue.length,customCardIds:pool.slice(0,state.deckStudyLimit).map(c=>c.id)});
+      };
+      document.getElementById('testPrimaryBtn').onclick=startTestSetup;
       const bcSubj = document.getElementById('bcSubjectBtn');
       if (bcSubj && subject) bcSubj.onclick = () => selectSubject(subject.id);
       const bcTop = document.getElementById('bcTopicBtn');
@@ -9554,6 +9705,12 @@ A:
         earlyMode: false,
         customCardIds: validIds
       });
+    }
+
+    function startTestMissReview(cardIds, deckId) {
+      const ids=[...new Set(cardIds)].filter(id=>findCardAcrossDecks(id));
+      if (!ids.length) return showToast('Нет карточек для повторения', 'amber');
+      startSrsSession({scopeType:'deck',scopeId:deckId,scopeTitle:'Ошибки теста',backView:'deck',customCardIds:ids});
     }
 
     function startTargetedGlobalSrs(cardIds, backView = 'analytics') {
@@ -11733,9 +11890,11 @@ A:
       L.answered = false;
       L.lastCorrect = false;
       L.lastUserAnswer = '';
+      L.pendingReview = null;
+      L.lastSelfGrade = null;
     }
 
-    function submitLearnAnswer(userAnswer, isSkip = false) {
+    function submitLearnAnswer(userAnswer, isSkip = false, selfGrade = null) {
       const L = state.learn;
       const deck = getActiveDeck();
       if (!L || L.answered || !L.currentItem || !deck) return;
@@ -11743,12 +11902,17 @@ A:
       const item = L.currentItem;
       const card = deck.cards.find(c => c.id === item.cardId);
 
-      const isCorrect = isSkip
-        ? false
-        : item.type === 'mc'
-          ? userAnswer === item.answer
-          : isWrittenAnswerCorrect(userAnswer, item.answer);
+      if (!isSkip && !selfGrade && needsWrittenSelfCheck({type:item.type, correctAnswer:item.answer, userAnswer})) {
+        L.pendingReview = userAnswer;
+        renderLearnView();
+        document.getElementById('learnSelfCheckTitle')?.focus();
+        return;
+      }
+      const isCorrect = !isSkip && (selfGrade ? selfGrade === 'full'
+        : item.type === 'mc' ? userAnswer === item.answer : isWrittenAnswerCorrect(userAnswer, item.answer));
 
+      L.pendingReview = null;
+      L.lastSelfGrade = selfGrade;
       L.answered = true;
       L.lastCorrect = isCorrect;
       L.lastUserAnswer = isSkip ? '(пропущено)' : userAnswer;
@@ -11920,16 +12084,8 @@ A:
             ` : `
               <form class="written-form" id="learnWrittenForm">
                 <div class="written-input-row">
-                  <input
-                    type="text"
-                    class="input"
-                    id="learnWrittenInput"
-                    placeholder="Введите ответ..."
-                    autocomplete="off"
-                    value="${L.answered ? escapeHtml(L.lastUserAnswer) : ''}"
-                    ${L.answered ? 'disabled' : ''}
-                  />
-                  ${!L.answered ? `
+                  ${writtenFieldHtml(item.answer, 'learn-written-input', 'id', 'learnWrittenInput', L.pendingReview ?? (L.answered ? L.lastUserAnswer : ''), L.answered || L.pendingReview !== null)}
+                  ${!L.answered && L.pendingReview === null ? `
                     <button type="submit" class="btn btn-primary">Ответить</button>
                     <button type="button" class="btn" id="learnSkipBtn">Не знаю</button>
                   ` : ''}
@@ -11937,10 +12093,17 @@ A:
               </form>
             `}
 
+            ${L.pendingReview !== null ? `
+              <div class="feedback-banner">
+                <h3 id="learnSelfCheckTitle" tabindex="-1">Сравните ответ по смыслу</h3>
+                <div class="self-compare"><div><strong>Ответ в карточке</strong><p>${escapeHtml(item.answer)}</p></div></div>
+                <div class="self-controls">${Object.entries(SELF_GRADES).map(([v,label])=>`<button type="button" class="btn btn-sm" data-learn-self="${v}">${label}</button>`).join('')}</div>
+              </div>
+            ` : ''}
             ${L.answered ? `
-              <div class="feedback-banner ${L.lastCorrect ? 'correct' : 'wrong'}">
+              <div class="feedback-banner ${L.lastCorrect ? 'correct' : L.lastSelfGrade==='partial'?'partial':'wrong'}">
                 <div class="feedback-title">
-                  ${L.lastCorrect ? `${ICONS.check} Верно!` : `${ICONS.x} Не совсем так`}
+                  ${L.lastCorrect ? `${ICONS.check} Верно!` : L.lastSelfGrade==='partial' ? 'Ответ частичный' : `${ICONS.x} Не совсем так`}
                 </div>
                 ${!L.lastCorrect ? `
                   <div style="font-size: 14px;">
@@ -11950,7 +12113,7 @@ A:
                 ` : ''}
                 <div class="feedback-actions">
                   <div>
-                    ${!L.lastCorrect && item.type === 'written' ? `
+                    ${!L.lastCorrect && !L.lastSelfGrade && item.type === 'written' ? `
                       <button class="btn btn-sm" id="lrnOverrideBtn">Засчитать как верный</button>
                     ` : ''}
                   </div>
@@ -11995,7 +12158,7 @@ A:
       } else {
         const form = document.getElementById('learnWrittenForm');
         const input = document.getElementById('learnWrittenInput');
-        if (form && !L.answered) {
+        if (form && !L.answered && L.pendingReview === null) {
           form.onsubmit = (e) => {
             e.preventDefault();
             submitLearnAnswer(input.value);
@@ -12006,6 +12169,7 @@ A:
         if (skipBtn) skipBtn.onclick = () => submitLearnAnswer('', true);
       }
 
+      main.querySelectorAll('[data-learn-self]').forEach(btn=>{btn.onclick=()=>submitLearnAnswer(L.pendingReview,false,btn.dataset.learnSelf);});
       const nextBtn = document.getElementById('lrnNextBtn');
       if (nextBtn) nextBtn.onclick = learnAdvanceNext;
 
@@ -12394,19 +12558,20 @@ A:
     function gradeTest() {
       const T = state.test;
       const deck = getActiveDeck();
-      if (!T || !deck) return;
+      if (!T || !deck || !['taking','review'].includes(T.phase)) return;
+      if (T.questions.some(q=>needsWrittenSelfCheck(q)&&!q.selfGrade)) {
+        const firstReview=T.phase!=='review';
+        T.phase='review';
+        renderTestView();
+        if(firstReview)document.getElementById('selfCheckTitle')?.focus();
+        return;
+      }
 
       let correctCount = 0;
       const missedSet = new Set();
 
       T.questions.forEach(q => {
-        if (q.type === 'mc') {
-          q.isCorrect = q.userAnswer === q.correctAnswer;
-        } else if (q.type === 'tf') {
-          q.isCorrect = q.userAnswer === q.expectedBool;
-        } else {
-          q.isCorrect = isWrittenAnswerCorrect(q.userAnswer, q.correctAnswer);
-        }
+        q.isCorrect = normalizedAnswerIsCorrect(q);
 
         const card = deck.cards.find(c => c.id === q.cardId);
         if (q.isCorrect) {
@@ -12442,6 +12607,9 @@ A:
       const deck = getActiveDeck();
       const T = state.test;
       if (!deck || !T) return navigate('deck');
+      if (T.phase === 'review') {
+        return renderWrittenSelfCheck(main,T.questions,gradeTest,()=>navigate('deck'));
+      }
 
       if (T.phase === 'setup') {
         const cfg = T.config;
@@ -12536,7 +12704,6 @@ A:
           </div>
           <div class="study-counters">
             <button class="btn btn-sm" id="testConfigBtn">Настройки</button>
-            ${isGraded ? `<button class="btn btn-primary btn-sm" id="testNewBtn">Новый тест</button>` : ''}
           </div>
         </div>
 
@@ -12551,11 +12718,12 @@ A:
             </p>
             <div class="summary-actions">
               ${T.missedCardIds.length > 0 ? `
-                <button class="btn btn-amber" id="starMissedBtn">
-                  ★ Добавить все ошибки в Избранное (${T.missedCardIds.length})
+                <button class="btn btn-primary" id="testReviewErrorsBtn">${ICONS.brain} Повторить ошибки (${T.missedCardIds.length})</button>
+                <button class="btn" id="starMissedBtn">
+                  В избранное (${T.missedCardIds.length})
                 </button>
               ` : ''}
-              <button class="btn btn-primary" id="testRetakeBtn">Сгенерировать новый тест</button>
+              <button class="btn ${!T.missedCardIds.length?'btn-primary':''}" id="testRetakeBtn">Новый вариант</button>
               <button class="btn" id="testBackDeckBtn">Вернуться к блоку</button>
             </div>
           </div>
@@ -12564,7 +12732,7 @@ A:
         <div class="test-list">
           ${T.questions.map((q, idx) => {
             const typeName = q.type === 'mc' ? 'Выбор ответа' : q.type === 'tf' ? 'Верно / Неверно' : 'Письменный ввод';
-            const cardCls = isGraded ? (q.isCorrect ? 'graded-correct' : 'graded-wrong') : '';
+            const cardCls = isGraded ? (q.isCorrect ? 'graded-correct' : q.selfGrade === 'partial' ? 'graded-partial' : 'graded-wrong') : '';
             const askTitle = q.dir === 'term-to-def' ? 'Термин' : 'Определение';
             const ansTitle = q.dir === 'term-to-def' ? 'Определение' : 'Термин';
 
@@ -12574,7 +12742,7 @@ A:
                   <span class="badge">Вопрос ${idx + 1} / ${total} · ${typeName}</span>
                   ${isGraded ? (q.isCorrect
                     ? `<span class="badge badge-emerald">Верно</span>`
-                    : `<span class="badge badge-crimson">Ошибка</span>`) : ''}
+                    : q.selfGrade === 'partial' ? `<span class="badge badge-amber">Частично</span>` : `<span class="badge badge-crimson">Ошибка</span>`) : ''}
                 </div>
 
                 ${q.image ? `<img src="${q.image}" class="learn-img" style="margin-bottom:4px;" alt="Изображение" />` : ''}
@@ -12639,20 +12807,13 @@ A:
                       }).join('')}
                     </div>
                   ` : `
-                    <input
-                      type="text"
-                      class="input test-written-input"
-                      data-q-idx="${idx}"
-                      value="${escapeHtml(q.userAnswer || '')}"
-                      placeholder="Введите ответ..."
-                      ${isGraded ? 'disabled' : ''}
-                    />
+                    ${writtenFieldHtml(q.correctAnswer, 'test-written-input', 'data-q-idx', idx, q.userAnswer, isGraded)}
                   `}
                 `}
 
                 ${isGraded && !q.isCorrect ? `
                   <div style="font-size: 13.5px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-secondary); border: 1px solid var(--border); white-space: pre-line; line-height: 1.45;">
-                    <span style="color: var(--text-secondary);">Правильный ответ: </span>
+                    <span style="color: var(--text-secondary);">${q.selfGrade?'Ответ в карточке:':'Правильный ответ:'} </span>
                     <strong style="color: var(--emerald);">${escapeHtml(q.correctAnswer)}</strong>
                   </div>
                 ` : ''}
@@ -12678,10 +12839,11 @@ A:
       };
 
       if (isGraded) {
-        document.getElementById('testNewBtn').onclick = generateTestQuestions;
         document.getElementById('testRetakeBtn').onclick = generateTestQuestions;
         document.getElementById('testBackDeckBtn').onclick = () => navigate('deck');
 
+        const retry=document.getElementById('testReviewErrorsBtn');
+        if (retry) retry.onclick=()=>startTestMissReview(T.missedCardIds,deck.id);
         const starBtn = document.getElementById('starMissedBtn');
         if (starBtn) {
           starBtn.onclick = () => {
@@ -13058,27 +13220,28 @@ A:
     function gradeCheckpoint(wasTimedOut = false) {
       stopCheckpointTimer();
       const C = state.checkpoint;
-      if (!C || C.phase === 'graded') return;
+      if (!C || !['taking','review'].includes(C.phase)) return;
 
-      const now = Date.now();
-      C.endTimeMs = now;
-      C.timedOut = wasTimedOut;
-      C.elapsedMs = wasTimedOut
-        ? C.limitMs
-        : Math.max(1000, Math.min(C.limitMs, now - C.startTimeMs));
+      if (C.phase==='taking') {
+        const now = Date.now();
+        C.endTimeMs = now;
+        C.timedOut = wasTimedOut;
+        C.elapsedMs = wasTimedOut ? C.limitMs : Math.max(1000, Math.min(C.limitMs, now - C.startTimeMs));
+      }
+      if (C.questions.some(q=>needsWrittenSelfCheck(q)&&!q.selfGrade)) {
+        const firstReview=C.phase!=='review';
+        C.phase='review';
+        renderCheckpointView();
+        if(firstReview)document.getElementById('selfCheckTitle')?.focus();
+        return;
+      }
 
       let correctCount = 0;
       const missedQuestions = [];
       const missedIdsSet = new Set();
 
       C.questions.forEach((q, idx) => {
-        if (q.type === 'mc') {
-          q.isCorrect = q.userAnswer === q.correctAnswer;
-        } else if (q.type === 'tf') {
-          q.isCorrect = q.userAnswer === q.expectedBool;
-        } else {
-          q.isCorrect = isWrittenAnswerCorrect(q.userAnswer, q.correctAnswer);
-        }
+        q.isCorrect = normalizedAnswerIsCorrect(q);
 
         const found = findCardAcrossDecks(q.cardId);
         const card = found?.card || null;
@@ -13355,6 +13518,9 @@ A:
         return;
       }
 
+      if (C.phase === 'review') {
+        return renderWrittenSelfCheck(main,C.questions,()=>gradeCheckpoint(),goBackFromCheckpoint);
+      }
       if (C.phase === 'taking') {
         const total = C.questions.length;
         const remaining = Math.max(0, C.limitMs - (Date.now() - C.startTimeMs));
@@ -13450,14 +13616,7 @@ A:
                         }).join('')}
                       </div>
                     ` : `
-                      <input
-                        type="text"
-                        class="input cp-written-input"
-                        data-cp-q="${idx}"
-                        value="${escapeHtml(q.userAnswer || '')}"
-                        placeholder="Введите ответ..."
-                        autocomplete="off"
-                      />
+                      ${writtenFieldHtml(q.correctAnswer, 'cp-written-input', 'data-cp-q', idx, q.userAnswer)}
                     `}
                   `}
                 </div>
@@ -13630,7 +13789,7 @@ A:
                 <div class="checkpoint-missed-card">
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                      <span class="badge badge-crimson">Вопрос #${q.questionNumber} · Ошибка</span>
+                      <span class="badge ${q.selfGrade==='partial'?'badge-amber':'badge-crimson'}">Вопрос #${q.questionNumber} · ${q.selfGrade==='partial'?'Частично':'Ошибка'}</span>
                       <span class="badge">${typeName}</span>
                     </div>
                     ${card ? `
