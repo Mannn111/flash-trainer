@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FLASH · Учебные карточки</title>
   <meta name="theme-color" content="#161720">
-  <meta name="flash-build" content="2026-12-08-calendar-topic-plan">
+  <meta name="flash-build" content="2026-12-08-calendar-paired-study">
   <meta name="description" content="Учебные карточки, интервальные повторения и тесты.">
    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%23000000'/><path d='M55.5 15.5 c-0.7 0-1.3 0.3-1.6 0.9 L26.4 53 c-0.6 0.8 0 2 1 2 H46 L43 82 c-0.3 0.8 0.5 1.6 1.3 1.2 l28.4-33 c0.6-0.8 0-2-1-2 H53.6 L57 18 c0.3-0.8-0.4-1.6-1.1-1.6 z' fill='%23ffffff' stroke='%23ffffff' stroke-width='3.5' stroke-linejoin='round'/></svg>">
  <style>
@@ -3335,6 +3335,10 @@
     .fc-new-topic small{color:var(--text-secondary)}
     .fc-new-topic .btn{width:max-content;max-width:100%;white-space:normal}
     .fc-review-heading{margin-top:5px}
+    .fc-first-topics{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+    .fc-first-topics li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-width:0}
+    .fc-first-topics .fc-topic{min-width:0;white-space:normal;overflow-wrap:anywhere}
+    .fc-first-topics small{flex:0 0 auto}
     .course-route-row .study-subject-link { min-width: 0; overflow-wrap: anywhere; }
     .course-route-all { flex: 0 0 auto; }
     .topic-route-steps { grid-column: 1/-1; width:100%; min-width:0; display:grid; gap:7px; padding:0; margin:4px 0 0; list-style:none; }
@@ -8355,51 +8359,57 @@ ${safe}</textarea>`
       return stats;
     }
 
-    // A proposed first-study plan, independent from the review scheduler and its storage.
+    const CALENDAR_SUBJECT_STUDY_LIMIT=30;
+
     function buildCalendarTopicPlan(now = new Date(), days = 62) {
-      const ready = getReadyTopicIds();
-      const rank = title => {
-        const i = ['История','Обществознание','Всемирная история'].indexOf(title);
-        return i<0?3:i;
+      const ready=getReadyTopicIds(), result=Object.create(null);
+      const today=getLocalDateKey(now.getTime());
+      const spent=state.studyLog?.[today]?.firstStudyBySubject || {};
+      const current=hasPendingSrs()&&!state.srs.plannedOnly?findCardAcrossDecks(state.srs.queue[0]):null;
+      const active=current&&current.topic&&!ready.has(current.topic.id)?current:null;
+      const rank=s=>{
+        const i=['История','История России','Обществознание','Всемирная история'].indexOf(s.title);
+        return i<0?4:i;
       };
-      const queues = [...state.subjects].sort((a,b)=>rank(a.title)-rank(b.title)||a.title.localeCompare(b.title,'ru')).map(subject=>{
+      for(const subject of [...state.subjects].sort((a,b)=>rank(a)-rank(b)||a.title.localeCompare(b.title,'ru'))){
         const entries=getCourseTopics(subject.id).flatMap(topic=>{
-          if (ready.has(topic.id)) return [];
-          const cards=getCardsForTopic(topic.id);
-          if (!cards.length) return [];
-          const remaining=cards.filter(c=>!cardRecalledAtLeastOnce(c)).length;
-          return [{subject,topic,left:remaining,days:Math.max(1,Math.ceil(remaining/30)),part:0}];
+          if(ready.has(topic.id)) return [];
+          const ids=getTopicStudyBlocks(topic.id).flatMap(d=>d.cards).filter(c=>!cardRecalledAtLeastOnce(c)).map(c=>c.id);
+          return ids.length?[{topic,ids,next:0}]:[];
         });
-        return {subject,entries};
-      }).filter(q=>q.entries.length);
-      const pending=hasPendingSrs()&&!state.srs.plannedOnly?state.srs:null;
-      const activeTopic=pending?.scopeType==='deck'?getDeckById(pending.scopeId)?.topicId:
-        pending?.scopeType==='topic'?pending.scopeId:null;
-      const activeQueue=activeTopic?queues.findIndex(q=>q.entries.some(e=>e.topic.id===activeTopic)):-1;
-      if (activeQueue>=0) {
-        const entries=queues[activeQueue].entries;
-        const idx=entries.findIndex(e=>e.topic.id===activeTopic);
-        entries.unshift(...entries.splice(idx,1));
+        const pending=active?.deck.subjectId===subject.id;
+        if(pending){
+          const idx=entries.findIndex(e=>e.topic.id===active.topic.id);
+          if(idx>0) entries.unshift(...entries.splice(idx,1));
+        }
+        let index=0;
+        for(let d=0;d<days&&(index<entries.length||(d===0&&pending));d++){
+          const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()+d,12);
+          const key=getLocalDateKey(date.getTime()), assigned=[];
+          const done=d===0?Math.max(0,Number(Object.hasOwn(spent,subject.id)?spent[subject.id]:0)||0):0;
+          let rest=Math.max(0,CALENDAR_SUBJECT_STUDY_LIMIT-done);
+          while(rest&&index<entries.length){
+            const entry=entries[index], start=entry.next;
+            const ids=entry.ids.slice(start,start+rest);
+            entry.next+=ids.length; rest-=ids.length;
+            assigned.push({topic:entry.topic,ids,part:start>0||entry.next<entry.ids.length});
+            if(entry.next===entry.ids.length) index++;
+          }
+          if(assigned.length||(d===0&&(pending||done))){
+            (result[key] ||= []).push({subject,assigned,done,pending:d===0&&pending,pendingTopic:pending?active.topic:null});
+          }
+        }
+        if(!entries.length&&!pending&&Object.hasOwn(spent,subject.id)&&Number(spent[subject.id])>0){
+          (result[today] ||= []).push({subject,assigned:[],done:Number(spent[subject.id]),pending:false,pendingTopic:null});
+        }
       }
-      const suggested=Object.create(null);
-      let cursor=0;
-      for(let d=0;d<days&&queues.length;d++){
-        if(d===0&&activeQueue>=0) cursor=activeQueue;
-        const q=queues[cursor];
-        const item=q.entries[0];
-        const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()+d,12);
-        const count=Math.min(30,item.left);
-        suggested[getLocalDateKey(date.getTime())]={
-          subject:q.subject,topic:item.topic,count,
-          part:++item.part,parts:item.days,pending:d===0&&activeQueue>=0
-        };
-        item.left-=count;
-        if(item.part>=item.days) q.entries.shift();
-        if(!q.entries.length) queues.splice(cursor,1);
-        else cursor++;
-        cursor=queues.length?cursor%queues.length:0;
-      }
-      return suggested;
+      return result;
+    }
+
+    function getCalendarStudyTracks(tracks,subjectId){
+      if(subjectId) return tracks.filter(x=>x.subject.id===subjectId);
+      const primary=tracks.filter(x=>['История','История России','Обществознание'].includes(x.subject.title));
+      return primary.length?[...primary,...tracks.filter(x=>x.pending&&!primary.includes(x))]:tracks;
     }
 
     function renderCalendarView() {
@@ -8430,8 +8440,7 @@ ${safe}</textarea>`
         const reviews = (bucket?.reviews || []).filter(filterMatches);
         const fresh = (bucket?.fresh || []).filter(filterMatches);
         const eligible = key === todayKey ? getEligiblePlanItems({reviews,fresh},now.getTime()) : [];
-        const suggested=topicPlan[key];
-        const study=suggested&&(!filter||suggested.subject.id===filter)?suggested:null;
+        const study=getCalendarStudyTracks(topicPlan[key]||[],filter);
         return {reviews,fresh,eligible,study};
       };
       const title = monthMode ? fmt(date,{month:'long',year:'numeric'}) :
@@ -8445,23 +8454,27 @@ ${safe}</textarea>`
         const isToday = key === todayKey, isSelected = key === chosen;
         const label = fmt(d,{weekday:'long',day:'numeric',month:'long'}) +
           (isToday ? ', сегодня' : '') + (actual ? ', ответов '+actual :
-          (key >= todayKey ? ', повторов '+reviews.length+', новых в очереди '+fresh.length+(study?', тема для изучения: '+study.topic.title:'') : ''));
+          (key >= todayKey ? ', повторов '+reviews.length+', новых в очереди '+fresh.length+(study.some(x=>x.assigned.length||x.pending)?', есть темы для изучения':'') : ''));
         return `<button type="button" class="fc-day ${isSelected?'selected':''} ${isToday?'current':''} ${monthMode&&d.getMonth()!==date.getMonth()?'adjacent':''}"
           data-fc-date="${key}" aria-label="${escapeHtml(label)}" aria-pressed="${isSelected}" ${isToday?'aria-current="date"':''}>
           ${!monthMode ? `<span class="fc-weekday">${wdays[i]}</span>` : ''}
           <strong>${d.getDate()}</strong>
-          <span class="fc-day-count">${study?'<span class="fc-first-study" title="Тема для изучения" aria-hidden="true">●</span>':''}${actual ? `<span class="fc-done" title="Ответы">${actual}</span>` :
+          <span class="fc-day-count">${study.some(x=>x.assigned.length||x.pending)?'<span class="fc-first-study" title="Темы для изучения" aria-hidden="true">●</span>':''}${actual ? `<span class="fc-done" title="Ответы">${actual}</span>` :
           `${reviews.length?`<span class="fc-review" title="Повторы">${reviews.length}</span>`:''}${fresh.length?`<span class="fc-new" title="Новые">${fresh.length}</span>`:''}`}</span>
         </button>`;
       }).join('');
       const {reviews,fresh,eligible,study} = forDay(chosen);
-      const studySection = study ? `
-        <section class="fc-new-topic" aria-label="Тема для изучения">
-          <div class="desk-kicker">ПЕРВОЕ ИЗУЧЕНИЕ · ${escapeHtml(study.subject.title.toUpperCase())}</div>
-          <strong>${escapeHtml(study.topic.title)}</strong>
-          <small>${study.pending?'Есть начатое занятие.':study.count?`До ${study.count} карточек${study.parts>1?` · подход ${study.part} из ${study.parts}`:''}`:'Проверь себя и отметь тему, если уже знаешь её.'}</small>
-          <button type="button" class="btn" id="calendarOpenStudyTopic">${study.pending?'Продолжить занятие':'Открыть тему'}</button>
-        </section>` : '';
+      const studySection = study.map(track=>{
+        const count=track.assigned.reduce((n,x)=>n+x.ids.length,0);
+        const subjectId=escapeHtml(track.subject.id);
+        return `<section class="fc-new-topic" aria-label="Изучение: ${escapeHtml(track.subject.title)}">
+          <div class="desk-kicker">ПЕРВОЕ ИЗУЧЕНИЕ · ${escapeHtml(track.subject.title.toUpperCase())}</div>
+          ${track.done?`<small>Сегодня впервые вспомнил: ${track.done} из ${CALENDAR_SUBJECT_STUDY_LIMIT} по плану.</small>`:''}
+          ${track.pending?`<strong>${escapeHtml(track.pendingTopic.title)}</strong><small>Сначала закончи начатое занятие.</small>`:''}
+          ${count?`<ul class="fc-first-topics">${track.assigned.map(x=>`<li><button type="button" class="fc-topic" data-fc-topic="${escapeHtml(x.topic.id)}">${escapeHtml(x.topic.title)}</button><small>${x.ids.length} карт.${x.part?' · часть темы':''}</small></li>`).join('')}</ul>`:track.done&&!track.pending?'<small>На сегодня новых карточек по этому предмету в плане больше нет.</small>':''}
+          ${chosen===todayKey&&(track.pending||count)?`<button type="button" class="btn" data-fc-first-start="${subjectId}">${track.pending?'Продолжить занятие':`Начать подход · ${count}`}</button>`:''}
+        </section>`;
+      }).join('');
       const availableIds = new Set(eligible.map(x=>x.card.id));
       const overdue = reviews.filter(x=>x.card.nextReviewAt < new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime()).length;
       const later = chosen === todayKey ? reviews.filter(x => x.card.nextReviewAt > now.getTime()) : [];
@@ -8525,7 +8538,7 @@ ${safe}</textarea>`
                 ${later.length?`<span>${later.length} позже сегодня · ближайшее в ${new Date(nextAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</span>`:''}</div>
               ${list || `<p class="fc-note">${noReadyTopics?'Пока ни одна тема не отмечена изученной.':insideForecast?'На этот день карточек в этом плане нет.':'Прогноз строится на ближайшие 62 дня.'}</p>${noReadyTopics?'<button type="button" class="btn btn-sm" id="calendarOpenTopicsBtn">Открыть библиотеку тем</button>':''}`}`}
           </section>
-          <p class="fc-note">План первого изучения предлагает один подход в день, чередуя предметы. Это не расписание онлайн-школы: прогноз сдвигается по мере твоего продвижения.</p>
+          <p class="fc-note">План первого изучения: до 30 карточек по истории и до 30 по обществознанию за день. Короткие темы объединяются в пределах одного предмета. Всемирную историю можно открыть отдельным фильтром.</p>
           <p class="fc-note">${pace.limit
             ? `Для очереди повторов: до ${pace.limit} новых карточек в день. Назначенные повторы не сдвигаются.`
             : 'Новые карточки не добавляются в план. Уже назначенные повторы остаются.'}
@@ -8539,9 +8552,16 @@ ${safe}</textarea>`
         renderSidebar();
       };
       document.getElementById('calendarOpenTopicsBtn')?.addEventListener('click',()=>navigate('hierarchy'));
-      document.getElementById('calendarOpenStudyTopic')?.addEventListener('click',()=>{
-        if (study?.pending) return navigate('srs');
-        if (study) selectTopic(study.topic.id);
+      main.querySelectorAll('[data-fc-first-start]').forEach(button=>button.onclick=()=>{
+        if(chosen!==todayKey) return;
+        const track=study.find(x=>x.subject.id===button.dataset.fcFirstStart);
+        if(!track) return;
+        if(track.pending&&hasPendingSrs()) return navigate('srs');
+        const readyNow=getReadyTopicIds();
+        const ids=track.assigned.filter(x=>!readyNow.has(x.topic.id)).flatMap(x=>x.ids);
+        if(!ids.length) return renderCalendarView();
+        startSrsSession({scopeType:'subject',scopeId:track.subject.id,scopeTitle:track.subject.title+' · Изучение',
+          backView:'calendar',customCardIds:ids,earlyMode:true,plannedOnly:false,calendarFirstStudy:true});
       });
       document.getElementById('calendarTodayBtn').onclick = () => setDate(now,'#calendarTodayBtn');
       for (const [id,delta] of [['calendarPrevBtn',-1],['calendarNextBtn',1]]) {
@@ -10309,7 +10329,8 @@ ${safe}</textarea>`
       earlyMode = false,
       customCardIds = null,
       checkpointMistakes = false,
-      plannedOnly = !earlyMode && !customCardIds
+      plannedOnly = !earlyMode && !customCardIds,
+      calendarFirstStudy = false
     }) {
       const now = Date.now();
       let poolCards = [];
@@ -10397,6 +10418,7 @@ ${safe}</textarea>`
         earlyMode,
         checkpointMistakes,
         plannedOnly,
+        calendarFirstStudy,
         practiceCount:0,
         queue: selectedCards.map(c => c.id),
         initialCount: selectedCards.length,
@@ -10640,8 +10662,9 @@ ${safe}</textarea>`
         return;
       }
 
-      const { card, topic } = found;
-      const allowSchedule = isTopicReadyForReview(topic);
+      const { card, topic, deck } = found;
+      const allowSchedule = !S.calendarFirstStudy && isTopicReadyForReview(topic);
+      const firstStudyHit=!allowSchedule&&rating!=='again'&&!cardRecalledAtLeastOnce(card);
       const isRelearning = Boolean(S.relearningIds[cardId]);
       S.firstRecall ||= {};
       if (!Object.hasOwn(S.firstRecall, cardId) && !isRelearning && !Object.hasOwn(S.finalStepByCard,cardId)) {
@@ -10660,10 +10683,17 @@ ${safe}</textarea>`
       const assignedStep = applySrsRating(card, rating, {
         isRelearning,
         updateCounts: true,
-        topic
+        topic: S.calendarFirstStudy ? {id:'',subjectId:'',completedAt:null} : topic
       });
 
       recordStudyActivity(rating !== 'again');
+      if(firstStudyHit){
+        const day=state.studyLog[getLocalDateKey(Date.now())];
+        const by=day.firstStudyBySubject ||= Object.create(null);
+        const id=deck.subjectId;
+        Object.defineProperty(by,id,{value:(Object.hasOwn(by,id)?Number(by[id])||0:0)+1,
+          enumerable:true,configurable:true,writable:true});
+      }
 
       S.ratingsCount[rating] = (S.ratingsCount[rating] || 0) + 1;
       if (assignedStep === null) S.practiceCount = (S.practiceCount || 0)+1;
@@ -10817,7 +10847,7 @@ ${safe}</textarea>`
 
             <div class="summary-actions">
               <button class="btn btn-primary" id="srsDoneDeckBtn">${backLabelText}</button>
-              ${S.checkpointMistakes || S.heldCount ? '' : `<button class="btn" id="srsEarlyAgainBtn">${ICONS.clock} ${S.practiceCount && !Object.keys(S.finalStepByCard).length ? 'Тренироваться ещё' : 'Повторить досрочно'}</button>`}
+              ${S.checkpointMistakes || S.heldCount || S.calendarFirstStudy ? '' : `<button class="btn" id="srsEarlyAgainBtn">${ICONS.clock} ${S.practiceCount && !Object.keys(S.finalStepByCard).length ? 'Тренироваться ещё' : 'Повторить досрочно'}</button>`}
             </div>
           </div>
         `;
@@ -10863,7 +10893,7 @@ ${safe}</textarea>`
       const isFrontMultiline = frontText.includes('\n');
       const isBackMultiline = backText.includes('\n');
 
-      const scheduleEnabled = isTopicReadyForReview(cardTopic);
+      const scheduleEnabled = !S.calendarFirstStudy && isTopicReadyForReview(cardTopic);
       const stageBadgeHtml = !scheduleEnabled ? '<span class="badge">Ручная тренировка · без расписания</span>' : isRelearning
         ? `<span class="badge badge-crimson">Закрепление ошибки · 10 мин</span>`
         : `<span class="badge">Текущий этап: <strong style="color:var(--text-primary);">${currentStageInfo.label}</strong></span>`;
