@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FLASH · Учебные карточки</title>
   <meta name="theme-color" content="#161720">
-  <meta name="flash-build" content="2026-12-08-topic-ready">
+  <meta name="flash-build" content="2026-12-08-study-size">
   <meta name="description" content="Учебные карточки, интервальные повторения и тесты.">
    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%23000000'/><path d='M55.5 15.5 c-0.7 0-1.3 0.3-1.6 0.9 L26.4 53 c-0.6 0.8 0 2 1 2 H46 L43 82 c-0.3 0.8 0.5 1.6 1.3 1.2 l28.4-33 c0.6-0.8 0-2-1-2 H53.6 L57 18 c0.3-0.8-0.4-1.6-1.1-1.6 z' fill='%23ffffff' stroke='%23ffffff' stroke-width='3.5' stroke-linejoin='round'/></svg>">
  <style>
@@ -3328,6 +3328,42 @@
       z-index: 100;
     }
 
+    .study-size-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .study-size-picker legend {
+      color: var(--text-secondary);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .study-size-option { position: relative; cursor: pointer; }
+    .study-size-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .study-size-option span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 46px;
+      min-height: 44px;
+      padding: 5px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-weight: 600;
+    }
+    .study-size-option input:checked + span {
+      background: var(--text-primary);
+      color: var(--bg-primary);
+    }
+    .study-size-option input:focus-visible + span {
+      outline: 2px solid var(--text-primary);
+      outline-offset: 3px;
+    }
+
     .modal-overlay.open {
       display: flex;
     }
@@ -5361,7 +5397,7 @@ A:
 
       view: 'home', // 'home' | 'analytics' | 'history' | 'subject' | 'topic' | 'deck' | 'editor' | 'srs' | 'flashcards' | 'learn' | 'match' | 'test' | 'checkpoint'
       studyFilter: 'all', // 'all' | 'due' | 'starred' | 'unmastered'
-      deckStudyLimit: 10, // Количество карточек в одном учебном подходе
+      deckStudyLimit: 30, // Количество карточек в одном учебном подходе
       globalSearch: '',
       deckCardSearch: '',
       historyModeFilter: 'all',
@@ -6630,6 +6666,40 @@ ${safe}</textarea>`
       };
       overlay.addEventListener('click', onOverlayClick);
       activeModalCleanup = () => overlay.removeEventListener('click', onOverlayClick);
+    }
+
+    function openStudySizePicker(pool, onStart) {
+      const total = pool.length;
+      if (!total) return;
+      const defaultSize = Math.min(30, total);
+      const sizes = [...[10, 20, 30, 40, 50].filter(size => size < total), total];
+      let selected = defaultSize;
+      openModal({
+        title: 'Сколько карточек учить?',
+        body: `Карточек для этого подхода: <strong>${total}</strong>.`,
+        extraHtml: `
+          <fieldset class="study-size-picker" id="studySizePicker">
+            <legend>Объём занятия</legend>
+            ${sizes.map(size => `<label class="study-size-option">
+              <input type="radio" name="studySize" value="${size}" ${size === defaultSize ? 'checked' : ''}>
+              <span>${size === total ? `Все (${total})` : size}</span>
+            </label>`).join('')}
+          </fieldset>`,
+        actions: [
+          { label: 'Отмена' },
+          { label: `Начать (${selected})`, className: 'btn-primary', onClick: () => onStart(pool.slice(0, selected)) }
+        ]
+      });
+      const picker = document.getElementById('studySizePicker');
+      const start = document.querySelector('#modalActions .btn-primary');
+      picker?.addEventListener('change', event => {
+        if (event.target.name !== 'studySize') return;
+        const size = Number(event.target.value);
+        if (!sizes.includes(size)) return;
+        selected = size;
+        if (start) start.textContent = `Начать (${selected})`;
+      });
+      picker?.querySelector(':checked')?.focus();
     }
 
     function closeModal() {
@@ -9628,7 +9698,7 @@ ${safe}</textarea>`
 
         <section class="card-panel" style="margin-bottom: 14px; padding: 15px 18px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
           <div>
-            <div style="font-weight:600; font-size:14px;">Объём занятия</div>
+            <div style="font-weight:600; font-size:14px;">Объём режима «Карточки»</div>
             <div style="font-size:12.5px; color:var(--text-secondary); margin-top:2px;">
               За один подход будут использоваться только выбранные карточки из текущего фильтра
             </div>
@@ -9750,7 +9820,8 @@ ${safe}</textarea>`
         // Use the block's due cards first without waiting for its calendar allocation.
         if (!canStudy) return;
         const pool=primaryDue.length?primaryDue:[...filteredCards].sort((a,b)=>(a.nextReviewAt??Infinity)-(b.nextReviewAt??Infinity));
-        startSrsSession({scopeType:'deck',scopeId:deck.id,scopeTitle:deck.title,backView:'deck',earlyMode:!primaryDue.length,customCardIds:pool.slice(0,state.deckStudyLimit).map(c=>c.id)});
+        openStudySizePicker(pool, cards =>
+          startSrsSession({scopeType:'deck',scopeId:deck.id,scopeTitle:deck.title,backView:'deck',earlyMode:!primaryDue.length,customCardIds:cards.map(c=>c.id)}));
       };
       document.getElementById('testPrimaryBtn').onclick=startTestSetup;
       const bcSubj = document.getElementById('bcSubjectBtn');
@@ -11984,7 +12055,7 @@ ${safe}</textarea>`
       if (!deck) return;
       const cards = customCardIds
         ? deck.cards.filter(c => customCardIds.includes(c.id))
-        : getFilteredCards(deck).slice(0, Math.max(1, Number(state.deckStudyLimit) || 10));
+        : getFilteredCards(deck).slice(0, Math.max(1, Number(state.deckStudyLimit) || 30));
 
       if (cards.length === 0) {
         showToast('Нет карточек для выбранного фильтра', 'amber');
