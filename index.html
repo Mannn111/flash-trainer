@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FLASH · Учебные карточки</title>
   <meta name="theme-color" content="#161720">
-  <meta name="flash-build" content="2026-12-08-integrated-profiles">
+  <meta name="flash-build" content="2026-12-08-remember-profile">
   <meta name="description" content="Учебные карточки, интервальные повторения и тесты.">
    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%23000000'/><path d='M55.5 15.5 c-0.7 0-1.3 0.3-1.6 0.9 L26.4 53 c-0.6 0.8 0 2 1 2 H46 L43 82 c-0.3 0.8 0.5 1.6 1.3 1.2 l28.4-33 c0.6-0.8 0-2-1-2 H53.6 L57 18 c0.3-0.8-0.4-1.6-1.1-1.6 z' fill='%23ffffff' stroke='%23ffffff' stroke-width='3.5' stroke-linejoin='round'/></svg>">
  <style>
@@ -4062,7 +4062,15 @@
       try { return Boolean(localStorage.getItem(PERSONAL_STORAGE_KEY)||localStorage.getItem(PERSONAL_SYNC_KEY)); }
       catch { return false; }
     }
-    const COURSE_PROFILE_ID=INITIAL_PROFILE || (!FORCE_PROFILE_PICKER && hasExistingPersonalFlash()?'personal':null);
+    const PROFILE_CHOICE_KEY='flash-profile-choice-v1';
+    function getSavedCourseProfile() {
+      try {
+        const saved=localStorage.getItem(PROFILE_CHOICE_KEY);
+        return saved==='personal'||Object.prototype.hasOwnProperty.call(COURSE_PROFILES,saved)?saved:null;
+      } catch { return null; }
+    }
+    const COURSE_PROFILE_ID=FORCE_PROFILE_PICKER ? null :
+      INITIAL_PROFILE || getSavedCourseProfile() || (hasExistingPersonalFlash()?'personal':null);
     const USING_COURSE=COURSE_PROFILE_ID!==null && COURSE_PROFILE_ID!=='personal';
     const COURSE_STORAGE_PREFIX='flash-student-v1:'+COURSE_PROFILE_ID+':';
     const STORAGE_KEY=USING_COURSE?COURSE_STORAGE_PREFIX+'study':PERSONAL_STORAGE_KEY;
@@ -4104,6 +4112,9 @@
         try { const key='flash-student-v1:probe'; localStorage.setItem(key,'1'); localStorage.removeItem(key); }
         catch { document.getElementById('profileStorageWarning').hidden=false; }
         return;
+      }
+      if (INITIAL_PROFILE) {
+        try { localStorage.setItem(PROFILE_CHOICE_KEY,COURSE_PROFILE_ID); } catch { /* local storage unavailable */ }
       }
       document.body.classList.remove('profile-choosing');
       if (USING_COURSE) document.body.classList.add('course-profile');
