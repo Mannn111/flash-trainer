@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FLASH · Учебные карточки</title>
   <meta name="theme-color" content="#161720">
-  <meta name="flash-build" content="2026-12-08-study-size">
+  <meta name="flash-build" content="2026-12-08-study-route">
   <meta name="description" content="Учебные карточки, интервальные повторения и тесты.">
    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%23000000'/><path d='M55.5 15.5 c-0.7 0-1.3 0.3-1.6 0.9 L26.4 53 c-0.6 0.8 0 2 1 2 H46 L43 82 c-0.3 0.8 0.5 1.6 1.3 1.2 l28.4-33 c0.6-0.8 0-2-1-2 H53.6 L57 18 c0.3-0.8-0.4-1.6-1.1-1.6 z' fill='%23ffffff' stroke='%23ffffff' stroke-width='3.5' stroke-linejoin='round'/></svg>">
  <style>
@@ -3328,6 +3328,12 @@
       z-index: 100;
     }
 
+    .course-route-row .study-subject-link { min-width: 0; overflow-wrap: anywhere; }
+    .course-route-all { flex: 0 0 auto; }
+    .topic-route-steps { grid-column: 1/-1; width:100%; min-width:0; display:grid; gap:7px; padding:0; margin:4px 0 0; list-style:none; }
+    .topic-route-steps .btn { width:100%; display:flex; flex-direction:column; align-items:flex-start; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+    .topic-route-steps .btn[aria-current="step"] { border-color:var(--border-strong); background:var(--bg-hover); }
+    .topic-route-steps small { color:var(--text-secondary); }
     .study-size-picker {
       display: flex;
       flex-wrap: wrap;
@@ -4776,6 +4782,53 @@ A:
 
     function getDecksForSubject(subjectId) {
       return state.decks.filter(d => d.subjectId === subjectId);
+    }
+
+    function getCourseTopicOrder(title) {
+      const t = String(title || '').toLocaleLowerCase('ru').replace(/ё/g, 'е').trim();
+      const numbered = t.match(/^(?:урок(?:и)?|всемирка)\s*№?\s*(\d+)/u);
+      if (numbered) return Number(numbered[1]);
+      // Named history blocks follow their position in the school course.
+      const named = [
+        [/иван[а ]+iv|иван[а ]+грозн/u, 10], [/^смут/u, 14],
+        [/^первые романовы/u, 15], [/^правление петра i\b/u, 20],
+        [/дворцов\w*ых переворот|дворцов.*переворот/u, 23], [/^культура первой половины xviii/u, 26],
+        [/екатерин.*ii|ii.*екатерин/u, /внешн/u.test(t) ? 28 : 27],
+        [/^культура второй половины xviii/u, 29], [/пав(ел|ла|лу)\s+i\b/u, 30],
+        [/^всемирная история\s*\(xi[–—-]xvii/u, 5]
+      ];
+      return named.find(([rule]) => rule.test(t))?.[1] ?? Infinity;
+    }
+
+    function getCourseTopics(subjectId) {
+      return getTopicsForSubject(subjectId).sort((a,b) => {
+        const aRank=getCourseTopicOrder(a.title), bRank=getCourseTopicOrder(b.title);
+        return (aRank===bRank?0:aRank-bRank) || (a.createdAt||0)-(b.createdAt||0) ||
+          a.title.localeCompare(b.title,'ru',{numeric:true});
+      });
+    }
+
+    function getTopicStudyBlocks(topicId) {
+      const rank = (title) => {
+        const t=title.toLocaleLowerCase('ru').replace(/ё/g,'е');
+        if (/михаила романова|внешняя политика петра|до еп/u.test(t)) return 1;
+        if (/алексея михайловича|внутренняя политика петра|до е2/u.test(t)) return 2;
+        if (/федора|регентство софьи/u.test(t)) return 3;
+        return getCourseTopicOrder(t);
+      };
+      return getDecksForTopic(topicId).sort((a,b)=>{
+        const ar=rank(a.title), br=rank(b.title);
+        return (ar===br?0:ar-br) || (a.createdAt||0)-(b.createdAt||0) || a.title.localeCompare(b.title,'ru',{numeric:true});
+      });
+    }
+
+    function cardRecalledAtLeastOnce(card) {
+      return Boolean(card.mastered || card.correctCount > 0);
+    }
+
+    function nextCourseTopic(subjectId, readyTopics) {
+      return getCourseTopics(subjectId).find(t =>
+        !readyTopics.has(t.id) && getDecksForTopic(t.id).some(d=>d.cards.length)) || null;
     }
 
     function getCardsForTopic(topicId) {
@@ -7300,7 +7353,7 @@ ${safe}</textarea>`
       }
 
       listEl.innerHTML = visibleSubjects.map(subj => {
-        const subjTopics = getTopicsForSubject(subj.id).filter(topicMatchesQuery);
+        const subjTopics = getCourseTopics(subj.id).filter(topicMatchesQuery);
         const subjCards = getCardsForSubject(subj.id);
         const isSubjExpanded = query ? true : Boolean(state.expandedSubjects[subj.id]);
         const isSubjActive = state.view === 'subject' && state.activeSubjectId === subj.id;
@@ -7477,8 +7530,13 @@ ${safe}</textarea>`
       if (filterClosedPlannedCards(state.srs)) persistSrsSession();
       const pendingSrs = hasPendingSrs() ? state.srs : null;
       const readyTopics = getReadyTopicIds();
-      const topicsWithCards = new Set(state.decks.filter(d=>d.cards.length).map(d=>d.topicId));
-      const openTopics = state.topics.filter(t=>topicsWithCards.has(t.id)&&!readyTopics.has(t.id));
+      const courseRoutes = overview.subjectSummaries.filter(x=>x.totalCards).map(({subject})=>({
+        subject, next: nextCourseTopic(subject.id, readyTopics)
+      })).sort((a,b)=>{
+        const order=['История','Обществознание','Всемирная история'];
+        const rank=title=>order.includes(title)?order.indexOf(title):order.length;
+        return rank(a.subject.title)-rank(b.subject.title) || a.subject.title.localeCompare(b.subject.title,'ru');
+      });
 
       const availableReviews = eligibleToday.length-todayPlan.fresh.length;
       const availableFresh = todayPlan.fresh.length;
@@ -7547,22 +7605,30 @@ ${safe}</textarea>`
               ${pendingSrs ? `<button class="btn btn-primary" id="homeResumeSrsBtn">Продолжить занятие</button>` :
                 overview.totalCards === 0 ? `<button class="btn btn-primary" id="homeCreateFirstBtn">${ICONS.code} Загрузить по скрипту</button>` :
                 hasTodayWork ? `<button class="btn btn-primary" id="homeStartTodaySessionBtn">${ICONS.brain} Начать план · ${dueCountToday}</button>`
-                : `<button class="btn" id="homeStartTodayEarlyBtn">${ICONS.clock} ${readyTopics.size?'Тренировка вне плана':'Учить без расписания'}</button>`}
+                : courseRoutes.some(x=>x.next) ? `<button class="btn btn-primary" id="homeShowRoutesBtn">Выбрать предмет ↓</button>` : ''}
               ${!pendingSrs && quickIds.length < eligibleToday.length ? `
                 <button class="btn" id="homeQuickStudyBtn">${ICONS.clock} Быстрый заход · ${quickIds.length}</button>` : ''}
             </div>
           </div>
         </section>
 
-        ${openTopics.length ? `<section class="topic-completion topic-completion-home">
-          <div><strong>Темы без автоповторов: ${openTopics.length}</strong><p>Открой тему, чтобы учить её карточки и отметить, когда закончишь.</p></div>
-          <div class="topic-completion-links">${openTopics.slice(0,3).map(t=>`<button type="button" class="btn btn-sm" data-home-completion-topic="${escapeHtml(t.id)}">${escapeHtml(t.title)}</button>`).join('')}</div>
+        ${courseRoutes.length ? `<section class="study-home-subjects" id="homeCourseRoutes" aria-labelledby="homeCourseRoutesTitle" style="scroll-margin-top:100px;">
+          <div class="study-home-section-head"><h2 id="homeCourseRoutesTitle">Что учить дальше</h2></div>
+          <p class="srs-coach-note">По одному следующему уроку на предмет. Это порядок изучения, не календарь повторов.</p>
+          <div class="study-subject-links">${courseRoutes.map(({subject,next})=>`
+            <div class="study-subject-row course-route-row">
+              <button type="button" class="study-subject-link" ${next?`data-home-completion-topic="${escapeHtml(next.id)}"`:`data-home-subject="${escapeHtml(subject.id)}"`}>
+                <strong>${escapeHtml(subject.title)}</strong>
+                <span>${next?escapeHtml(next.title):'Все доступные темы отмечены изученными'}</span>
+              </button>
+              <button type="button" class="btn btn-sm course-route-all" data-home-subject="${escapeHtml(subject.id)}" aria-label="Все темы: ${escapeHtml(subject.title)}">Все темы</button>
+            </div>`).join('')}</div>
         </section>` : ''}
 
         <section class="study-home-subjects" aria-labelledby="studyHomeSubjects">
-          <div class="study-home-section-head"><h2 id="studyHomeSubjects">Предметы</h2><button class="btn btn-sm" id="homeOpenLibraryBtn">Библиотека →</button></div>
+          <div class="study-home-section-head"><h2 id="studyHomeSubjects">${hasTodayWork?'Повторы по предметам':'Управление карточками'}</h2><button class="btn btn-sm" id="homeOpenLibraryBtn">Библиотека →</button></div>
           <div class="study-subject-links">
-            ${overview.subjectSummaries.filter(x=>x.totalCards).map(({subject,totalCards})=>{
+            ${overview.subjectSummaries.filter(x=>x.totalCards && dueBySubject.has(x.subject.id)).map(({subject,totalCards})=>{
               const n=dueBySubject.get(subject.id)||0;
               const title=escapeHtml(subject.title), id=escapeHtml(subject.id);
               return `
@@ -7950,10 +8016,8 @@ ${safe}</textarea>`
         };
       }
 
-      const startTodayEarlyBtn = document.getElementById('homeStartTodayEarlyBtn');
-      if (startTodayEarlyBtn) {
-        startTodayEarlyBtn.onclick = () => startGlobalSrs(true);
-      }
+      const showRoutes = document.getElementById('homeShowRoutesBtn');
+      if (showRoutes) showRoutes.onclick = () => document.getElementById('homeCourseRoutes')?.scrollIntoView({block:'start'});
 
       const createFirstBtn = document.getElementById('homeCreateFirstBtn');
       if (createFirstBtn) createFirstBtn.onclick = () => openEditor(null, null, null, 'script');
@@ -8449,7 +8513,8 @@ ${safe}</textarea>`
 
       const now = Date.now();
       const plannedIds = getTodayPlanIds(now);
-      const topics = getTopicsForSubject(subject.id);
+      const topics = getCourseTopics(subject.id);
+      const suggested = nextCourseTopic(subject.id, getReadyTopicIds());
       const decks = getDecksForSubject(subject.id);
       const allCards = getCardsForSubject(subject.id);
       const total = allCards.length;
@@ -8499,6 +8564,73 @@ ${safe}</textarea>`
           </div>
         </section>
 
+        <section>
+          <div class="cards-section-header">
+            <h2>Темы предмета (${topics.length})</h2>
+            <button class="btn btn-sm" id="subjAddTopicSecBtn">+ Добавить тему</button>
+          </div>
+
+          ${topics.length === 0 ? `
+            <div class="empty-state">
+              <div>В этом предмете пока нет тем.</div>
+              <button class="btn btn-primary btn-sm" id="subjEmptyTopicBtn">+ Создать первую тему</button>
+            </div>
+          ` : `
+            <div class="home-decks-grid">
+              ${topics.map((topic, index) => {
+                const topicDecks = getDecksForTopic(topic.id);
+                const topicCards = getCardsForTopic(topic.id);
+                const tSrs = getScopePlanStats(topicCards, now, plannedIds);
+                const tPct = topicCards.length > 0 ? Math.round((tSrs.masteredCount / topicCards.length) * 100) : 0;
+
+                const statusBadge = topicCards.length === 0
+                  ? `<span class="badge">Пустая</span>`
+                  : tSrs.dueTotal > 0
+                    ? `<span class="badge badge-amber"><span class="srs-dot amber"></span>К повтору: ${tSrs.dueTotal}</span>`
+                    : `<span class="badge badge-emerald">Сейчас не в плане</span>`;
+
+                return `
+                  <div class="home-deck-card">
+                    <div class="home-deck-top">
+                      <div style="min-width:0;">
+                        <div class="home-deck-title">${index+1}. ${escapeHtml(topic.title)}</div>
+                        ${topic.id===suggested?.id?'<span class="badge badge-white">Следующая тема</span>':''}
+                        <div class="home-deck-desc">
+                          Блоков: ${topicDecks.length} · Карточек: ${topicCards.length}
+                          ${topic.description ? ` · ${escapeHtml(topic.description)}` : ''}
+                        </div>
+                      </div>
+                      ${statusBadge}
+                    </div>
+
+                    <div>
+                      <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-secondary); margin-bottom:6px;">
+                        <span>Освоено: ${tSrs.masteredCount} из ${topicCards.length}</span>
+                        <span>${tPct}%</span>
+                      </div>
+                      <div class="progress-track">
+                        <div class="progress-fill emerald" style="width:${tPct}%"></div>
+                      </div>
+                    </div>
+
+                    <div class="home-deck-footer">
+                      <button class="btn btn-sm" data-open-topic="${escapeHtml(topic.id)}">Открыть тему</button>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        ${topicCards.length > 0 ? `
+                          <button class="btn btn-sm ${tSrs.dueTotal > 0 ? 'btn-primary' : ''}" data-srs-topic="${escapeHtml(topic.id)}">
+                            ${tSrs.dueTotal > 0 ? `Повтор (${tSrs.dueTotal})` : 'Повтор вне плана'}
+                          </button>
+                          <button class="btn btn-sm" data-cp-topic="${escapeHtml(topic.id)}">
+                            Срез
+                          </button>
+                        ` : ''}
+                        <button class="btn btn-crimson btn-sm" data-del-topic="${escapeHtml(topic.id)}" title="Удалить тему">
+                          ${ICONS.trash}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+          
         <section class="stats-grid">
           <div class="stat-card">
             <span class="stat-label">Тем в предмете</span>
@@ -8572,72 +8704,7 @@ ${safe}</textarea>`
           </button>
         </section>
 
-        <section>
-          <div class="cards-section-header">
-            <h2>Темы предмета (${topics.length})</h2>
-            <button class="btn btn-sm" id="subjAddTopicSecBtn">+ Добавить тему</button>
-          </div>
-
-          ${topics.length === 0 ? `
-            <div class="empty-state">
-              <div>В этом предмете пока нет тем.</div>
-              <button class="btn btn-primary btn-sm" id="subjEmptyTopicBtn">+ Создать первую тему</button>
-            </div>
-          ` : `
-            <div class="home-decks-grid">
-              ${topics.map(topic => {
-                const topicDecks = getDecksForTopic(topic.id);
-                const topicCards = getCardsForTopic(topic.id);
-                const tSrs = getScopePlanStats(topicCards, now, plannedIds);
-                const tPct = topicCards.length > 0 ? Math.round((tSrs.masteredCount / topicCards.length) * 100) : 0;
-
-                const statusBadge = topicCards.length === 0
-                  ? `<span class="badge">Пустая</span>`
-                  : tSrs.dueTotal > 0
-                    ? `<span class="badge badge-amber"><span class="srs-dot amber"></span>К повтору: ${tSrs.dueTotal}</span>`
-                    : `<span class="badge badge-emerald">Сейчас не в плане</span>`;
-
-                return `
-                  <div class="home-deck-card">
-                    <div class="home-deck-top">
-                      <div style="min-width:0;">
-                        <div class="home-deck-title">${escapeHtml(topic.title)}</div>
-                        <div class="home-deck-desc">
-                          Блоков: ${topicDecks.length} · Карточек: ${topicCards.length}
-                          ${topic.description ? ` · ${escapeHtml(topic.description)}` : ''}
-                        </div>
-                      </div>
-                      ${statusBadge}
-                    </div>
-
-                    <div>
-                      <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-secondary); margin-bottom:6px;">
-                        <span>Освоено: ${tSrs.masteredCount} из ${topicCards.length}</span>
-                        <span>${tPct}%</span>
-                      </div>
-                      <div class="progress-track">
-                        <div class="progress-fill emerald" style="width:${tPct}%"></div>
-                      </div>
-                    </div>
-
-                    <div class="home-deck-footer">
-                      <button class="btn btn-sm" data-open-topic="${escapeHtml(topic.id)}">Открыть тему</button>
-                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        ${topicCards.length > 0 ? `
-                          <button class="btn btn-sm ${tSrs.dueTotal > 0 ? 'btn-primary' : ''}" data-srs-topic="${escapeHtml(topic.id)}">
-                            ${tSrs.dueTotal > 0 ? `Повтор (${tSrs.dueTotal})` : 'Повтор вне плана'}
-                          </button>
-                          <button class="btn btn-sm" data-cp-topic="${escapeHtml(topic.id)}">
-                            Срез
-                          </button>
-                        ` : ''}
-                        <button class="btn btn-crimson btn-sm" data-del-topic="${escapeHtml(topic.id)}" title="Удалить тему">
-                          ${ICONS.trash}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                `;
+      `;
               }).join('')}
             </div>
           `}
@@ -8702,7 +8769,11 @@ ${safe}</textarea>`
       const subject = getSubjectById(topic.subjectId);
       const now = Date.now();
       const plannedIds = getTodayPlanIds(now);
-      const decks = getDecksForTopic(topic.id);
+      const decks = getTopicStudyBlocks(topic.id);
+      const studyBlocks = decks.filter(d=>d.cards.length);
+      const pendingBlock = hasPendingSrs() && state.srs.scopeType==='deck'
+        ? studyBlocks.find(d=>d.id===state.srs.scopeId) : null;
+      const nextBlock = pendingBlock || studyBlocks.find(d=>d.cards.some(c=>!cardRecalledAtLeastOnce(c)));
       const allCards = getCardsForTopic(topic.id);
       const total = allCards.length;
       const ready = isTopicReadyForReview(topic, decks);
@@ -8754,6 +8825,18 @@ ${safe}</textarea>`
             <button class="btn btn-crimson btn-sm" id="topicDeleteBtn" title="Удалить тему">${ICONS.trash}</button>
           </div>
         </section>
+
+        ${studyBlocks.length ? `<section class="topic-completion topic-study-route" aria-label="Порядок изучения">
+          <div><strong>${pendingBlock?'Продолжи занятие':nextBlock===studyBlocks[0]&&!studyBlocks[0].cards.some(cardRecalledAtLeastOnce)?'Начни здесь':nextBlock?'Следующий блок':'Следующий шаг'}</strong>
+          <p>${nextBlock?escapeHtml(nextBlock.title):ready?'Все блоки пройдены хотя бы раз. Дальше работай по календарю повторов.':'В каждой карточке уже был верный ответ. Если знаешь тему целиком, отметь её изученной ниже.'}</p></div>
+          ${nextBlock?`<button class="btn btn-primary" type="button" id="topicRouteStart">${pendingBlock?'Продолжить занятие':'Учить этот блок'}</button>`:''}
+          <ol class="topic-route-steps">${studyBlocks.map((d,i)=>{
+            const recalled=d.cards.filter(cardRecalledAtLeastOnce).length;
+            return `<li><button class="btn" type="button" data-route-deck="${escapeHtml(d.id)}" ${d.id===nextBlock?.id?'aria-current="step"':''}>
+              <span>${i+1}. ${escapeHtml(d.title)}</span><small>${recalled}/${d.cards.length} вспомнил хотя бы раз</small>
+            </button></li>`;
+          }).join('')}</ol>
+        </section>` : ''}
 
         <section class="topic-completion" aria-label="Автоповторы темы">
           <div>
@@ -8852,7 +8935,7 @@ ${safe}</textarea>`
             </div>
           ` : `
             <div class="home-decks-grid">
-              ${decks.map(deck => {
+              ${decks.map((deck, index) => {
                 const dTotal = deck.cards.length;
                 const dMastered = deck.cards.filter(c => c.mastered).length;
                 const dPct = dTotal > 0 ? Math.round((dMastered / dTotal) * 100) : 0;
@@ -8868,7 +8951,7 @@ ${safe}</textarea>`
                   <div class="home-deck-card">
                     <div class="home-deck-top">
                       <div style="min-width:0;">
-                        <div class="home-deck-title">${escapeHtml(deck.title)}</div>
+                        <div class="home-deck-title">${index+1}. ${escapeHtml(deck.title)}</div>
                         ${deck.description ? `<div class="home-deck-desc">${escapeHtml(deck.description)}</div>` : ''}
                       </div>
                       ${statusBadge}
@@ -8914,6 +8997,18 @@ ${safe}</textarea>`
       document.getElementById('bcHomeBtn').onclick = selectHome;
       const bcSubj = document.getElementById('bcSubjectBtn');
       if (bcSubj && subject) bcSubj.onclick = () => selectSubject(subject.id);
+
+      const routeStart=document.getElementById('topicRouteStart');
+      if (routeStart && nextBlock) routeStart.onclick=()=>{
+        if (pendingBlock) return navigate('srs');
+        selectDeck(nextBlock.id);
+        window.scrollTo({top:0,behavior:'instant'});
+        document.getElementById('learnPrimaryBtn')?.click();
+      };
+      main.querySelectorAll('[data-route-deck]').forEach(btn=>btn.onclick=()=>{
+        selectDeck(btn.dataset.routeDeck);
+        window.scrollTo({top:0,behavior:'instant'});
+      });
 
       document.getElementById('topicCompletedToggle').onchange = event => {
         if (!setTopicCompleted(topic.id,event.target.checked)) return;
@@ -9819,7 +9914,9 @@ ${safe}</textarea>`
       document.getElementById('learnPrimaryBtn').onclick=()=>{
         // Use the block's due cards first without waiting for its calendar allocation.
         if (!canStudy) return;
-        const pool=primaryDue.length?primaryDue:[...filteredCards].sort((a,b)=>(a.nextReviewAt??Infinity)-(b.nextReviewAt??Infinity));
+        const pool=!topicReady
+          ? [...filteredCards].sort((a,b)=>Number(cardRecalledAtLeastOnce(a))-Number(cardRecalledAtLeastOnce(b)))
+          : primaryDue.length ? primaryDue : [...filteredCards].sort((a,b)=>(a.nextReviewAt??Infinity)-(b.nextReviewAt??Infinity));
         openStudySizePicker(pool, cards =>
           startSrsSession({scopeType:'deck',scopeId:deck.id,scopeTitle:deck.title,backView:'deck',earlyMode:!primaryDue.length,customCardIds:cards.map(c=>c.id)}));
       };
@@ -10547,7 +10644,10 @@ ${safe}</textarea>`
         if (earlyAgainBtn) earlyAgainBtn.onclick = () => {
           if (S.scopeType === 'subject') startSrsForSubject(S.scopeId, true);
           else if (S.scopeType === 'topic') startSrsForTopic(S.scopeId, true);
-          else if (S.scopeType === 'deck') startSrs(true);
+          else if (S.scopeType === 'deck' && S.practiceCount && !Object.keys(S.finalStepByCard).length) {
+            selectDeck(S.scopeId);
+            document.getElementById('learnPrimaryBtn')?.click();
+          } else if (S.scopeType === 'deck') startSrs(true);
           else startGlobalSrs(true);
         };
         return;
