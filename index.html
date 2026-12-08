@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FLASH · Учебные карточки</title>
   <meta name="theme-color" content="#161720">
-  <meta name="flash-build" content="2026-12-08-study-cycle">
+  <meta name="flash-build" content="2026-12-08-topic-ready">
   <meta name="description" content="Учебные карточки, интервальные повторения и тесты.">
    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%23000000'/><path d='M55.5 15.5 c-0.7 0-1.3 0.3-1.6 0.9 L26.4 53 c-0.6 0.8 0 2 1 2 H46 L43 82 c-0.3 0.8 0.5 1.6 1.3 1.2 l28.4-33 c0.6-0.8 0-2-1-2 H53.6 L57 18 c0.3-0.8-0.4-1.6-1.1-1.6 z' fill='%23ffffff' stroke='%23ffffff' stroke-width='3.5' stroke-linejoin='round'/></svg>">
  <style>
@@ -3811,6 +3811,12 @@
       .study-home-header .desk-subtitle{margin-top:3px}
     }
     @media(max-width:880px){.sidebar:not(.open){visibility:hidden}}
+    .topic-completion{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;border:1px solid var(--border);border-radius:13px;background:var(--bg-secondary);padding:12px 14px;margin:0 0 14px}
+    .topic-completion p{max-width:66ch;margin-top:4px;color:var(--text-secondary);font-size:13px}
+    .topic-completion-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding-inline:8px;font-weight:650;cursor:pointer}
+    .topic-completion-toggle input{width:18px;height:18px;accent-color:var(--accent-white)}
+    .topic-completion-links{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+    .topic-completion-links button{white-space:normal;min-height:39px;text-align:left;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -4368,6 +4374,8 @@ A:
               while (usedTopicIds.has(id)) id += '_';
               usedTopicIds.add(id);
               topic = {...t,id};
+              delete topic.completedAt;
+              delete topic.completedCardIds;
               topics.push(topic);
             }
             topic.subjectId = subject.id;
@@ -4404,6 +4412,9 @@ A:
         ? rawTopics.filter(t => t && t.id && t.title).map(t => ({
             id: String(t.id),
             subjectId: String(t.subjectId || ''),
+            ...(Number.isFinite(t.completedAt) && t.completedAt > 0 && Array.isArray(t.completedCardIds)
+              ? {completedAt:t.completedAt, completedCardIds:[...new Set(t.completedCardIds.filter(id=>typeof id==='string'))]}
+              : {}),
             title: String(t.title).trim(),
             description: String(t.description || '').trim(),
             createdAt: t.createdAt || now
@@ -4502,6 +4513,38 @@ A:
     /* ==========================================================================
        2. SRS CORE ENGINE & HIERARCHY AGGREGATION HELPERS
        ========================================================================== */
+    function isTopicReadyForReview(topic, decks = getDecksForTopic(topic?.id)) {
+      if (!topic || !Number.isFinite(topic.completedAt) || topic.completedAt <= 0 ||
+          !Array.isArray(topic.completedCardIds)) return false;
+      const approved = new Set(topic.completedCardIds);
+      return decks.some(deck=>deck.cards.length) && decks.every(deck=>deck.cards.every(card=>approved.has(String(card.id))));
+    }
+
+    function getReadyTopicIds() {
+      const byTopic = new Map();
+      for (const deck of state.decks) {
+        if (!byTopic.has(deck.topicId)) byTopic.set(deck.topicId,[]);
+        byTopic.get(deck.topicId).push(deck);
+      }
+      return new Set(state.topics.filter(t=>isTopicReadyForReview(t,byTopic.get(t.id)||[])).map(t=>t.id));
+    }
+
+    function setTopicCompleted(topicId, completed) {
+      const topic = getTopicById(topicId);
+      if (!topic) return false;
+      if (completed) {
+        const ids = [...new Set(getDecksForTopic(topicId).flatMap(d=>d.cards.map(c=>String(c.id))))];
+        if (!ids.length) return false;
+        topic.completedAt = Date.now();
+        topic.completedCardIds = ids;
+      } else {
+        delete topic.completedAt;
+        delete topic.completedCardIds;
+      }
+      saveState();
+      return true;
+    }
+
     function isCardNew(card) {
       return card.nextReviewAt === null || card.nextReviewAt === undefined;
     }
@@ -4522,7 +4565,16 @@ A:
       return Math.min(5, step + 1);
     }
 
-    function applySrsRating(card, rating, { isRelearning = false, updateCounts = true } = {}) {
+    function applySrsRating(card, rating, { isRelearning = false, updateCounts = true, topic = null } = {}) {
+      const sourceTopic = topic || getTopicById(state.decks.find(d=>d.cards.includes(card))?.topicId);
+      if (!isTopicReadyForReview(sourceTopic)) {
+        // Local practice records answers without altering the suspended interval history.
+        if (updateCounts) {
+          if (rating === 'again') card.wrongCount = (Number(card.wrongCount) || 0) + 1;
+          else card.correctCount = (Number(card.correctCount) || 0) + 1;
+        }
+        return null;
+      }
       ensureCardSrsFields(card);
       const now = Date.now();
       if (isCardNew(card)) {
@@ -4820,6 +4872,7 @@ A:
 
     function getGlobalStudyOverview(now = Date.now()) {
       const endOfToday = getEndOfDayMs(now);
+      const eligibleTopics = getReadyTopicIds();
       const countsByStep = [0, 0, 0, 0, 0, 0];
 
       let totalCards = 0;
@@ -4863,6 +4916,7 @@ A:
             masteredCount++;
           }
 
+          if (!eligibleTopics.has(deck.topicId)) continue;
           if (isCardNew(card)) {
             dueNow++;
             dueNewNow++;
@@ -4922,14 +4976,16 @@ A:
         const decks = getDecksForSubject(subj.id);
         const cards = getCardsForSubject(subj.id);
         const srs = getCardsListSrsStats(cards, now);
+        const ready = decks.filter(d=>eligibleTopics.has(d.topicId)).flatMap(d=>d.cards);
+        const due = getCardsListSrsStats(ready, now);
         return {
           subject: subj,
           topicsCount: topics.length,
           decksCount: decks.length,
           totalCards: cards.length,
           masteredCards: srs.masteredCount,
-          dueNow: srs.dueTotal,
-          nearestNextAt: srs.nearestNextAt
+          dueNow: due.dueTotal,
+          nearestNextAt: due.nearestNextAt
         };
       });
 
@@ -4958,7 +5014,8 @@ A:
       };
     }
 
-    function renderCardSrsBadge(card, now = Date.now()) {
+    function renderCardSrsBadge(card, now = Date.now(), enabled = true) {
+      if (!enabled) return '<span class="srs-badge-mini" title="Автоповторы начнутся после отметки «Тема изучена»">Без расписания</span>';
       ensureCardSrsFields(card);
       const stepMeta = SRS_INTERVALS[card.srsStep] || SRS_INTERVALS[0];
 
@@ -5691,17 +5748,12 @@ A:
 
       if (currentMins >= targetMins) {
         const dueNow = getTodayPlanIds(now.getTime()).size;
-        const studiedToday = (state.studyLog?.[todayKey]?.reviewed || 0) > 0;
-
-        if (!studiedToday || dueNow > 0) {
-          rem.lastNotifiedDate = todayKey;
-          saveState();
-          const msg = dueNow > 0
-            ? `Вас ждут ${dueNow} карточек для повторения. Достаточно 5 минут!`
-            : 'Самое время провести короткое занятие по карточкам!';
-          showToast(`⏰ Напоминание: ${msg}`, 'amber');
-          sendBrowserStudyNotification('FLASH — Время позаниматься!', msg);
-        }
+        if (dueNow === 0) return;
+        rem.lastNotifiedDate = todayKey;
+        saveState();
+        const msg = `В плане ${dueNow} карточек из изученных тем.`;
+        showToast(`⏰ Напоминание: ${msg}`, 'amber');
+        sendBrowserStudyNotification('FLASH — Время повторить!', msg);
       }
     }
 
@@ -7352,7 +7404,11 @@ ${safe}</textarea>`
         d.setDate(d.getDate()-i);
         return state.studyLog?.[getLocalDateKey(d.getTime())]?.recallCheck;
       }).reduce((sum,r) => ({total:sum.total+(r?.total||0),correct:sum.correct+(r?.correct||0)}),{total:0,correct:0});
+      if (filterClosedPlannedCards(state.srs)) persistSrsSession();
       const pendingSrs = hasPendingSrs() ? state.srs : null;
+      const readyTopics = getReadyTopicIds();
+      const topicsWithCards = new Set(state.decks.filter(d=>d.cards.length).map(d=>d.topicId));
+      const openTopics = state.topics.filter(t=>topicsWithCards.has(t.id)&&!readyTopics.has(t.id));
 
       const availableReviews = eligibleToday.length-todayPlan.fresh.length;
       const availableFresh = todayPlan.fresh.length;
@@ -7411,22 +7467,27 @@ ${safe}</textarea>`
           <div class="home-hero-top">
             <div class="home-hero-copy">
               <div class="desk-kicker">План на сегодня</div>
-              <h2 class="home-hero-title">${pendingSrs?'Продолжи с того же места':hasTodayWork?'Что учить сегодня':overview.totalCards===0?'Добавь первую колоду':'Сейчас нет заданий'}</h2>
+              <h2 class="home-hero-title">${pendingSrs?'Продолжи с того же места':hasTodayWork?'Что учить сегодня':overview.totalCards===0?'Добавь первую колоду':!readyTopics.size?'Сначала закончи тему':'Сейчас нет заданий'}</h2>
               ${pendingSrs ? `<p class="study-today-status">${escapeHtml(pendingSrs.scopeTitle)} · осталось ${pendingSrs.queue.length}</p>` :
                 hasTodayWork ? `<div class="study-today-stats">
                   <span>Повторы <b>${availableReviews}</b></span><span>Новые <b>${availableFresh}</b></span><span>≈ ${estMinutes} мин</span>
-                </div>` : `<p class="study-today-status">${nextReviewText || (overview.totalCards===0?'Добавьте карточки по скрипту или вручную в библиотеке.':'Открой календарь, чтобы посмотреть план и темп.')}</p>`}
+                </div>` : `<p class="study-today-status">${nextReviewText || (overview.totalCards===0?'Добавьте карточки по скрипту или вручную в библиотеке.':!readyTopics.size?'Повторы начнутся, когда ты отметишь первую тему изученной.':'Открой календарь, чтобы посмотреть план и темп.')}</p>`}
             </div>
             <div class="home-hero-actions">
               ${pendingSrs ? `<button class="btn btn-primary" id="homeResumeSrsBtn">Продолжить занятие</button>` :
                 overview.totalCards === 0 ? `<button class="btn btn-primary" id="homeCreateFirstBtn">${ICONS.code} Загрузить по скрипту</button>` :
                 hasTodayWork ? `<button class="btn btn-primary" id="homeStartTodaySessionBtn">${ICONS.brain} Начать план · ${dueCountToday}</button>`
-                : `<button class="btn" id="homeStartTodayEarlyBtn">${ICONS.clock} Повторить вне плана</button>`}
+                : `<button class="btn" id="homeStartTodayEarlyBtn">${ICONS.clock} ${readyTopics.size?'Тренировка вне плана':'Учить без расписания'}</button>`}
               ${!pendingSrs && quickIds.length < eligibleToday.length ? `
                 <button class="btn" id="homeQuickStudyBtn">${ICONS.clock} Быстрый заход · ${quickIds.length}</button>` : ''}
             </div>
           </div>
         </section>
+
+        ${openTopics.length ? `<section class="topic-completion topic-completion-home">
+          <div><strong>Темы без автоповторов: ${openTopics.length}</strong><p>Открой тему, чтобы учить её карточки и отметить, когда закончишь.</p></div>
+          <div class="topic-completion-links">${openTopics.slice(0,3).map(t=>`<button type="button" class="btn btn-sm" data-home-completion-topic="${escapeHtml(t.id)}">${escapeHtml(t.title)}</button>`).join('')}</div>
+        </section>` : ''}
 
         <section class="study-home-subjects" aria-labelledby="studyHomeSubjects">
           <div class="study-home-section-head"><h2 id="studyHomeSubjects">Предметы</h2><button class="btn btn-sm" id="homeOpenLibraryBtn">Библиотека →</button></div>
@@ -7792,15 +7853,17 @@ ${safe}</textarea>`
         const batch=getEligiblePlanItems(buildDailyStudyPlan(1,ts)[getLocalDateKey(ts)],ts)
           .filter(x=>x.deck.subjectId===id).map(x=>x.card.id);
         if (!currentSubject || !batch.length) return showToast('Сейчас по предмету нет карточек в плане','amber');
-        startSrsSession({scopeType:'subject',scopeId:id,scopeTitle:currentSubject.title,backView:'home',customCardIds:batch});
+        startSrsSession({scopeType:'subject',scopeId:id,scopeTitle:currentSubject.title,backView:'home',customCardIds:batch,plannedOnly:true});
       });
+      main.querySelectorAll('[data-home-completion-topic]').forEach(btn=>
+        btn.onclick=()=>selectTopic(btn.dataset.homeCompletionTopic));
       const resumeBtn = document.getElementById('homeResumeSrsBtn');
       if (resumeBtn) resumeBtn.onclick = () => navigate('srs');
       const quickBtn = document.getElementById('homeQuickStudyBtn');
       if (quickBtn) quickBtn.onclick = () => {
         const ids = quickReviewIds();
         if (!ids.length) return showToast('Сейчас нечего повторять', 'amber');
-        startSrsSession({scopeType:'global', scopeTitle:'Короткое повторение', backView:'home', customCardIds:ids});
+        startSrsSession({scopeType:'global', scopeTitle:'Короткое повторение', backView:'home', customCardIds:ids,plannedOnly:true});
       };
       const startTodayBtn = document.getElementById('homeStartTodaySessionBtn');
       if (startTodayBtn) {
@@ -7811,7 +7874,8 @@ ${safe}</textarea>`
             scopeTitle: 'Сегодняшнее занятие',
             backView: 'home',
             earlyMode: false,
-            customCardIds: eligibleToday.map(item => item.card.id)
+            customCardIds: eligibleToday.map(item => item.card.id),
+            plannedOnly:true
           });
         };
       }
@@ -7948,7 +8012,9 @@ ${safe}</textarea>`
       const newBySubject = new Map();
       const subjectLookup = new Map(state.subjects.map(s => [s.id,s]));
       const topicLookup = new Map(state.topics.map(t => [t.id,t]));
+      const eligibleTopics = getReadyTopicIds();
       for (const deck of state.decks) {
+        if (!eligibleTopics.has(deck.topicId)) continue;
         const subject = subjectLookup.get(deck.subjectId), topic = topicLookup.get(deck.topicId);
         for (const card of deck.cards) {
           const item = {card, deck, topic, subject};
@@ -8014,7 +8080,10 @@ ${safe}</textarea>`
     }
 
     function getTodayPlanIds(now = Date.now()) {
-      return new Set(getEligiblePlanItems(buildDailyStudyPlan(1, now)[getLocalDateKey(now)], now).map(x=>x.card.id));
+      const ids = new Set(getEligiblePlanItems(buildDailyStudyPlan(1, now)[getLocalDateKey(now)], now).map(x=>x.card.id));
+      const topics = getReadyTopicIds();
+      ids.eligibleCards = new Set(state.decks.filter(d=>topics.has(d.topicId)).flatMap(d=>d.cards));
+      return ids;
     }
 
     function getScopePlanStats(cards, now, plannedIds) {
@@ -8023,6 +8092,10 @@ ${safe}</textarea>`
       stats.dueTotal = scheduled.length;
       stats.dueNew = scheduled.filter(isCardNew).length;
       stats.dueScheduled = stats.dueTotal-stats.dueNew;
+      if (plannedIds.eligibleCards) {
+        stats.nearestNextAt = cards.reduce((nearest,card) => plannedIds.eligibleCards.has(card) &&
+          card.nextReviewAt > now && (nearest === null || card.nextReviewAt < nearest) ? card.nextReviewAt : nearest,null);
+      }
       return stats;
     }
 
@@ -8082,6 +8155,7 @@ ${safe}</textarea>`
       const nextAt = later.length ? Math.min(...later.map(x => x.card.nextReviewAt)) : null;
       const past = chosen < todayKey;
       const insideForecast = Boolean(plan[chosen]);
+      const noReadyTopics = !getReadyTopicIds().size;
       const rows = new Map(), topics = new Map(state.topics.map(t=>[t.id,t]));
       function add(item,isReview) {
         const key = item.deck.subjectId;
@@ -8109,7 +8183,7 @@ ${safe}</textarea>`
       main.innerHTML = `
         <section class="fc-page" aria-label="Календарь занятий">
           <header class="fc-header"><div><div class="desk-kicker">FLASH / РАСПИСАНИЕ</div><h1>Календарь</h1>
-          <p>Повторы в свои сроки. Новые карточки добавляются, когда есть место.</p></div>
+          <p>В плане только темы с отметкой «Тема изучена». Назначенные повторы идут в свои сроки.</p></div>
           <button type="button" class="btn" id="calendarTodayBtn">Сегодня</button></header>
           <div class="fc-pace">
             <label for="fcPaceSelect"><strong>Темп новых карточек</strong><small id="fcPaceDesc">На этом устройстве. Повторы и начатое занятие не меняются.</small></label>
@@ -8136,7 +8210,7 @@ ${safe}</textarea>`
               `<div class="fc-metrics"><span><b class="fc-review">${reviews.length}</b> Повторы</span><span><b class="fc-new">${fresh.length}</b> Новые</span>
                 ${overdue?`<span class="fc-overdue">${overdue} с прошлых дней</span>`:''}
                 ${later.length?`<span>${later.length} позже сегодня · ближайшее в ${new Date(nextAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</span>`:''}</div>
-              ${list || `<p class="fc-note">${insideForecast?'На этот день карточек в этом плане нет.':'Прогноз строится на ближайшие 62 дня.'}</p>`}`}
+              ${list || `<p class="fc-note">${noReadyTopics?'Пока ни одна тема не отмечена изученной.':insideForecast?'На этот день карточек в этом плане нет.':'Прогноз строится на ближайшие 62 дня.'}</p>${noReadyTopics?'<button type="button" class="btn btn-sm" id="calendarOpenTopicsBtn">Открыть библиотеку тем</button>':''}`}`}
           </section>
           <p class="fc-note">${pace.limit
             ? `До ${pace.limit} новых в день, меньше при большой очереди повторов. Прогноз меняется после ответов.`
@@ -8150,6 +8224,7 @@ ${safe}</textarea>`
         rerender('#fcPaceSelect');
         renderSidebar();
       };
+      document.getElementById('calendarOpenTopicsBtn')?.addEventListener('click',()=>navigate('hierarchy'));
       document.getElementById('calendarTodayBtn').onclick = () => setDate(now,'#calendarTodayBtn');
       for (const [id,delta] of [['calendarPrevBtn',-1],['calendarNextBtn',1]]) {
         document.getElementById(id).onclick = () => setDate(monthMode ?
@@ -8169,7 +8244,7 @@ ${safe}</textarea>`
       });
       const start = (ids,title) => {
         if (!ids.length) return;
-        startSrsSession({scopeType:'global',scopeTitle:title,backView:'calendar',customCardIds:ids});
+        startSrsSession({scopeType:'global',scopeTitle:title,backView:'calendar',customCardIds:ids,plannedOnly:true});
       };
       document.getElementById('fcStartAll')?.addEventListener('click',()=> start(eligible.map(x=>x.card.id),'План дня'+(filter?' · '+getSubjectById(filter).title:'')));
       main.querySelectorAll('[data-fc-start]').forEach(btn => btn.onclick = () => {
@@ -8560,6 +8635,7 @@ ${safe}</textarea>`
       const decks = getDecksForTopic(topic.id);
       const allCards = getCardsForTopic(topic.id);
       const total = allCards.length;
+      const ready = isTopicReadyForReview(topic, decks);
       const srsStats = getScopePlanStats(allCards, now, plannedIds);
       const masteryPct = total ? Math.round((srsStats.masteredCount / total) * 100) : 0;
 
@@ -8609,6 +8685,17 @@ ${safe}</textarea>`
           </div>
         </section>
 
+        <section class="topic-completion" aria-label="Автоповторы темы">
+          <div>
+            <strong>${ready ? 'Автоповторы включены' : 'Сначала изучи тему целиком'}</strong>
+            <p>${ready ? 'Все карточки этой темы могут попадать в календарь повторов. Чтобы поставить повторы на паузу, сними отметку.'
+              : topic.completedAt ? 'В теме появились новые карточки. Повторы этой темы на паузе, пока ты снова не отметишь её изученной.'
+              : 'Карточки, заучивание и тесты доступны сразу. Автоповторы начнутся только после твоей отметки.'}</p>
+          </div>
+          <label class="topic-completion-toggle"><input type="checkbox" id="topicCompletedToggle" ${ready?'checked':''} ${total?'':'disabled'}> Тема изучена</label>
+          ${!total?'<p>Добавь хотя бы одну карточку в тему.</p>':''}
+        </section>
+
         <section class="stats-grid">
           <div class="stat-card">
             <span class="stat-label">Блоков в теме</span>
@@ -8652,7 +8739,7 @@ ${safe}</textarea>`
                 </button>
               ` : `
                 <button class="btn" id="topicStartSrsEarlyBtn">
-                  ${ICONS.clock} Повторить досрочно (${total})
+                  ${ICONS.clock} ${ready ? 'Повторить досрочно' : 'Учить тему без расписания'} (${total})
                 </button>
               `) : ''}
             </div>
@@ -8732,7 +8819,7 @@ ${safe}</textarea>`
                       <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                         ${dTotal > 0 ? `
                           <button class="btn btn-sm ${dSrs.dueTotal > 0 ? 'btn-primary' : ''}" data-srs-deck="${escapeHtml(deck.id)}">
-                            ${dSrs.dueTotal > 0 ? `Повтор (${dSrs.dueTotal})` : 'Повтор вне плана'}
+                            ${dSrs.dueTotal > 0 ? `Повтор (${dSrs.dueTotal})` : ready ? 'Повтор вне плана' : 'Учить без расписания'}
                           </button>
                           <button class="btn btn-sm" data-cp-deck="${escapeHtml(deck.id)}">
                             Срез
@@ -8757,6 +8844,12 @@ ${safe}</textarea>`
       document.getElementById('bcHomeBtn').onclick = selectHome;
       const bcSubj = document.getElementById('bcSubjectBtn');
       if (bcSubj && subject) bcSubj.onclick = () => selectSubject(subject.id);
+
+      document.getElementById('topicCompletedToggle').onchange = event => {
+        if (!setTopicCompleted(topic.id,event.target.checked)) return;
+        render();
+        document.getElementById('topicCompletedToggle')?.focus({preventScroll:true});
+      };
 
       document.getElementById('topicScriptBtn').onclick = () => openEditor(null, topic.subjectId, topic.id, 'script');
       document.getElementById('topicAddDeckBtn').onclick = () => openEditor(null, topic.subjectId, topic.id, 'manual');
@@ -9342,6 +9435,8 @@ ${safe}</textarea>`
       const srsStats = getScopePlanStats(deck.cards, now, plannedIds);
       const filteredCards = getFilteredCards(deck);
       const canStudy = filteredCards.length > 0;
+      const topicReady = isTopicReadyForReview(topic);
+
       const primaryDue = filteredCards.filter(c=>isCardDue(c,now))
         .sort((a,b)=>(a.nextReviewAt??Infinity)-(b.nextReviewAt??Infinity));
 
@@ -9383,6 +9478,9 @@ ${safe}</textarea>`
       if (total === 0) {
         srsSubtitleHtml = `<span>Добавьте карточки в блок, чтобы запустить интервальное повторение.</span>`;
         srsCtaHtml = `<button class="btn btn-sm" id="srsEmptyAddBtn">+ Добавить карточки</button>`;
+      } else if (!topicReady) {
+        srsSubtitleHtml = '<span>Автоповторы начнутся после отметки всей темы. Сейчас можно учить карточки вручную.</span>';
+        srsCtaHtml = '<button class="btn" id="deckOpenCompletionBtn">Открыть тему и её статус</button>';
       } else if (srsStats.dueTotal > 0) {
         const parts = [];
         if (srsStats.dueScheduled > 0) {
@@ -9449,8 +9547,8 @@ ${safe}</textarea>`
         <section class="study-primary" aria-label="Начать занятие">
           <div class="study-primary-card">
             <div class="study-primary-icon">${ICONS.brain}</div>
-            <div><h2>Учить</h2><p>Карточки возвращаются по расписанию. Ошибки повторяются в том же подходе.</p></div>
-            <button type="button" class="btn btn-primary" id="learnPrimaryBtn" ${!canStudy?'disabled':''}>${primaryDue.length?'Начать повторение':'Повторить досрочно'}</button>
+            <div><h2>Учить</h2><p>${topicReady?'Карточки возвращаются по расписанию. Ошибки повторяются в том же подходе.':'Тренируй карточки без расписания. Повторы включатся после отметки всей темы.'}</p></div>
+            <button type="button" class="btn btn-primary" id="learnPrimaryBtn" ${!canStudy?'disabled':''}>${!topicReady?'Учить карточки':primaryDue.length?'Начать повторение':'Повторить досрочно'}</button>
           </div>
           <div class="study-primary-card">
             <div class="study-primary-icon">${ICONS.test}</div>
@@ -9627,7 +9725,7 @@ ${safe}</textarea>`
                     </div>
                   </div>
                   <div class="term-row-actions">
-                    ${renderCardSrsBadge(card, now)}
+                    ${renderCardSrsBadge(card, now, topicReady)}
                     <button class="btn btn-xs ${card.mastered ? 'btn-emerald' : ''}" data-toggle-master="${escapeHtml(card.id)}" title="Отметить как освоенную">
                       ${card.mastered ? 'Освоено' : 'Учу'}
                     </button>
@@ -9658,6 +9756,8 @@ ${safe}</textarea>`
       const bcSubj = document.getElementById('bcSubjectBtn');
       if (bcSubj && subject) bcSubj.onclick = () => selectSubject(subject.id);
       const bcTop = document.getElementById('bcTopicBtn');
+      const completionBtn = document.getElementById('deckOpenCompletionBtn');
+      if (completionBtn && topic) completionBtn.onclick = () => selectTopic(topic.id);
       if (bcTop && topic) bcTop.onclick = () => selectTopic(topic.id);
 
       document.getElementById('editDeckBtn').onclick = () => openEditor(deck.id, null, null, 'manual');
@@ -9856,7 +9956,8 @@ ${safe}</textarea>`
       backView = 'deck',
       earlyMode = false,
       customCardIds = null,
-      checkpointMistakes = false
+      checkpointMistakes = false,
+      plannedOnly = !earlyMode && !customCardIds
     }) {
       const now = Date.now();
       let poolCards = [];
@@ -9943,6 +10044,8 @@ ${safe}</textarea>`
         backView,
         earlyMode,
         checkpointMistakes,
+        plannedOnly,
+        practiceCount:0,
         queue: selectedCards.map(c => c.id),
         initialCount: selectedCards.length,
         completedIds: [],
@@ -10064,6 +10167,23 @@ ${safe}</textarea>`
       });
     }
 
+    function filterClosedPlannedCards(session) {
+      if (!session?.plannedOnly || session.finished) return false;
+      const eligible = getReadyTopicIds();
+      const old = session.queue;
+      const current = old[0];
+      session.queue = old.filter(id => eligible.has(findCardAcrossDecks(id)?.deck.topicId));
+      if (old.length === session.queue.length) return false;
+      session.heldCount = (session.heldCount || 0) + old.length-session.queue.length;
+      if (session.queue[0] !== current) {
+        Object.assign(session,{flipped:false,usedHint:false,showHint:false,confidence:null,
+          hasSeenAnswer:false,swappedDuringAttempt:false});
+      }
+      session.initialCount = new Set([...session.completedIds,...session.queue]).size;
+      if (!session.queue.length) session.finished = true;
+      return true;
+    }
+
     function hasPendingSrs() {
       return Boolean(state.srs && !state.srs.finished && Array.isArray(state.srs.queue) && state.srs.queue.length);
     }
@@ -10089,6 +10209,7 @@ ${safe}</textarea>`
         session.finalStepByCard = session.finalStepByCard || {};
         session.ratingsCount = session.ratingsCount || { again: 0, hard: 0, good: 0 };
         state.srs = session;
+        if (filterClosedPlannedCards(session)) persistSrsSession();
       } catch { /* Do not block opening the library. */ }
     }
 
@@ -10152,6 +10273,10 @@ ${safe}</textarea>`
 
     function srsRate(rating) {
       const S = state.srs;
+      if (filterClosedPlannedCards(S)) {
+        persistSrsSession();
+        return renderSrsView();
+      }
       if (!S || !S.flipped || S.finished || S.queue.length === 0) return;
 
       const cardId = S.queue.shift();
@@ -10163,11 +10288,12 @@ ${safe}</textarea>`
         return;
       }
 
-      const { card } = found;
+      const { card, topic } = found;
+      const allowSchedule = isTopicReadyForReview(topic);
       const isRelearning = Boolean(S.relearningIds[cardId]);
       S.firstRecall ||= {};
       if (!Object.hasOwn(S.firstRecall, cardId) && !isRelearning && !Object.hasOwn(S.finalStepByCard,cardId)) {
-        if (!S.swappedDuringAttempt && !isCardNew(card) && card.lastReviewedAt && Date.now()-card.lastReviewedAt >= 86400000) {
+        if (allowSchedule && !S.swappedDuringAttempt && !isCardNew(card) && card.lastReviewedAt && Date.now()-card.lastReviewedAt >= 86400000) {
           const key = getLocalDateKey(Date.now());
           const day = state.studyLog[key] ||= {reviewed:0,correct:0,wrong:0};
           const r = day.recallCheck ||= {total:0,correct:0};
@@ -10181,13 +10307,15 @@ ${safe}</textarea>`
       }
       const assignedStep = applySrsRating(card, rating, {
         isRelearning,
-        updateCounts: true
+        updateCounts: true,
+        topic
       });
 
       recordStudyActivity(rating !== 'again');
 
       S.ratingsCount[rating] = (S.ratingsCount[rating] || 0) + 1;
-      S.finalStepByCard[cardId] = assignedStep;
+      if (assignedStep === null) S.practiceCount = (S.practiceCount || 0)+1;
+      else S.finalStepByCard[cardId] = assignedStep;
 
       if (rating === 'again') {
         S.relearningIds[cardId] = true;
@@ -10206,7 +10334,7 @@ ${safe}</textarea>`
         recordSessionHistory({
           sectionTitle: S.scopeTitle,
           hierarchyPath: S.hierarchyPath,
-          mode: 'Умное повторение',
+          mode: S.practiceCount && !Object.keys(S.finalStepByCard).length ? 'Карточки' : 'Умное повторение',
           resultText: recall.count ? `С первого раза без подсказки: ${recall.recalled} из ${recall.count}` : `${S.initialCount} карт. · Повторение завершено`,
           badgeClass: recall.count && recall.recalled / recall.count >= .75 ? 'badge-emerald' : 'badge-amber'
         });
@@ -10240,6 +10368,7 @@ ${safe}</textarea>`
       const main = document.getElementById('mainView');
       const S = state.srs;
       if (!S) return selectHome();
+      if (filterClosedPlannedCards(S)) persistSrsSession();
 
       const backTargetView = S.backView || 'home';
       const backLabelText = backTargetView === 'home'
@@ -10292,7 +10421,7 @@ ${safe}</textarea>`
           </div>
 
           <div class="summary-card">
-            <span class="badge badge-emerald">Умное повторение завершено</span>
+            <span class="badge badge-emerald">${S.practiceCount && !Object.keys(S.finalStepByCard).length ? 'Тренировка завершена' : 'Умное повторение завершено'}</span>
             <div class="summary-score-big">${recall.count ? `${recall.recalled} / ${recall.count}` : totalUnique}</div>
             <p style="color: var(--text-secondary);">${recall.count
               ? 'Знакомые карточки, которые ты вспомнил с первой попытки без подсказки. Новые и повторные попытки не входят.'
@@ -10317,7 +10446,9 @@ ${safe}</textarea>`
               </div>
             </div>
 
-            <div class="srs-schedule-box">
+            ${S.practiceCount ? '<p class="srs-coach-note">Ручная тренировка незавершённых тем не меняет сроки повторов.</p>' : ''}
+            ${S.heldCount ? '<p class="srs-coach-note">Карточки тем, которые больше не отмечены изученными, исключены из этой очереди. Их сроки сохранены.</p>' : ''}
+            ${Object.keys(S.finalStepByCard).length ? `<div class="srs-schedule-box">
               <div class="srs-schedule-title">Когда карточки вернутся</div>
               <div class="srs-schedule-grid">
                 ${scheduleLabels.map(b => {
@@ -10330,11 +10461,11 @@ ${safe}</textarea>`
                   `;
                 }).join('')}
               </div>
-            </div>
+            </div>` : ''}
 
             <div class="summary-actions">
               <button class="btn btn-primary" id="srsDoneDeckBtn">${backLabelText}</button>
-              ${S.checkpointMistakes ? '' : `<button class="btn" id="srsEarlyAgainBtn">${ICONS.clock} Повторить досрочно</button>`}
+              ${S.checkpointMistakes || S.heldCount ? '' : `<button class="btn" id="srsEarlyAgainBtn">${ICONS.clock} ${S.practiceCount && !Object.keys(S.finalStepByCard).length ? 'Тренироваться ещё' : 'Повторить досрочно'}</button>`}
             </div>
           </div>
         `;
@@ -10377,7 +10508,8 @@ ${safe}</textarea>`
       const isFrontMultiline = frontText.includes('\n');
       const isBackMultiline = backText.includes('\n');
 
-      const stageBadgeHtml = isRelearning
+      const scheduleEnabled = isTopicReadyForReview(cardTopic);
+      const stageBadgeHtml = !scheduleEnabled ? '<span class="badge">Ручная тренировка · без расписания</span>' : isRelearning
         ? `<span class="badge badge-crimson">Закрепление ошибки · 10 мин</span>`
         : `<span class="badge">Текущий этап: <strong style="color:var(--text-primary);">${currentStageInfo.label}</strong></span>`;
 
@@ -10469,17 +10601,17 @@ ${safe}</textarea>`
             <div class="srs-rating-grid">
               <button class="btn btn-crimson srs-rate-btn" id="srsAgainBtn">
                 <span class="srs-rate-main">${ICONS.x} Ошибся <kbd>1</kbd></span>
-                <span class="srs-rate-interval">Снова + 10 мин</span>
+                <span class="srs-rate-interval">${scheduleEnabled ? 'Снова + 10 мин' : 'Ещё раз в тренировке'}</span>
               </button>
 
               <button class="btn btn-amber srs-rate-btn" id="srsHardBtn">
                 <span class="srs-rate-main">${ICONS.alert} Трудно <kbd>2</kbd></span>
-                <span class="srs-rate-interval">Через ${hardIntervalLabel}</span>
+                <span class="srs-rate-interval">${scheduleEnabled ? `Через ${hardIntervalLabel}` : 'Без изменения расписания'}</span>
               </button>
 
               <button class="btn btn-emerald srs-rate-btn" id="srsGoodBtn">
                 <span class="srs-rate-main">${ICONS.check} Знаю <kbd>3</kbd></span>
-                <span class="srs-rate-interval">Через ${goodIntervalLabel}</span>
+                <span class="srs-rate-interval">${scheduleEnabled ? `Через ${goodIntervalLabel}` : 'Без изменения расписания'}</span>
               </button>
             </div>
           `}
@@ -12361,7 +12493,7 @@ ${safe}</textarea>`
       L.correctAttempts++;
       L.progressMap[item.cardId] = 2;
       if (card) {
-        card.lapses = Math.max(0, (card.lapses || 1) - 1);
+        if (isTopicReadyForReview(getTopicById(deck.topicId))) card.lapses = Math.max(0, (card.lapses || 1) - 1);
         card.wrongCount = Math.max(0, (card.wrongCount || 1) - 1);
         applySrsOutcome(card, true, true);
         card.mastered = true;
@@ -14150,7 +14282,7 @@ ${safe}</textarea>`
             </div>
           </div>
 
-          ${hasErrors ? `<p class="srs-coach-note">Сам запуск не меняет сроки. Они обновятся, когда ты оценишь ответы в повторении.</p>` : ''}
+          ${hasErrors ? `<p class="srs-coach-note">Сам запуск не меняет сроки. После ответа они обновятся только для изученных тем.</p>` : ''}
           <div class="summary-actions">
             ${hasErrors ? `
               <button class="btn btn-primary" id="cpSendErrorsSrsBtn">
@@ -14300,12 +14432,17 @@ ${safe}</textarea>`
     function exportDeckJson(deck) {
       const safeName = deck.title.replace(/[^a-zA-Zа-яА-Я0-9_\-\s]/g, '').trim().replace(/\s+/g, '_') || 'deck';
       const { subject, topic } = getHierarchyPathForDeck(deck);
+      const topicExport = topic ? {...topic} : null;
+      if (topicExport && getDecksForTopic(topic.id).some(d=>d.id!==deck.id && d.cards.length)) {
+        delete topicExport.completedAt;
+        delete topicExport.completedCardIds;
+      }
       const payload = {
         app: 'FLASH_OLED_QUIZLET',
         version: 4,
         exportedAt: new Date().toISOString(),
         subjects: subject ? [subject] : [],
-        topics: topic ? [topic] : [],
+        topics: topicExport ? [topicExport] : [],
         decks: [deck]
       };
       downloadJson(payload, `${safeName}.json`);
@@ -14331,6 +14468,7 @@ ${safe}</textarea>`
 
           const subjIdMap = new Map();
           const topicIdMap = new Map();
+          const cardIdMap = new Map();
 
           const incomingSubjects = Array.isArray(parsed.subjects)
             ? parsed.subjects.filter(s => s && s.id && s.title).map(s => {
@@ -14370,8 +14508,11 @@ ${safe}</textarea>`
             bestMatchTime: typeof d.bestMatchTime === 'number' ? d.bestMatchTime : null,
             cards: Array.isArray(d.cards) ? d.cards
               .filter(c => c && c.term && c.definition)
-              .map(c => ensureCardSrsFields({
-                id: uid('card'),
+              .map(c => {
+                const id = uid('card');
+                if (c.id) cardIdMap.set(String(c.id),id);
+                return ensureCardSrsFields({
+                id,
                 term: String(c.term),
                 definition: String(c.definition),
                 hint: String(c.hint || ''),
@@ -14384,8 +14525,16 @@ ${safe}</textarea>`
                 nextReviewAt: c.nextReviewAt,
                 lastReviewedAt: c.lastReviewedAt,
                 lapses: c.lapses
-              })) : []
+              });}) : []
           }));
+          for (const source of (Array.isArray(parsed.topics) ? parsed.topics : [])) {
+            if (!source || !Number.isFinite(source.completedAt) || source.completedAt <= 0 || !Array.isArray(source.completedCardIds)) continue;
+            const target = incomingTopics.find(t=>t.id===topicIdMap.get(String(source.id)));
+            if (target) {
+              target.completedAt = source.completedAt;
+              target.completedCardIds = source.completedCardIds.map(id=>cardIdMap.get(String(id))).filter(Boolean);
+            }
+          }
 
           openModal({
             title: 'Импорт резервной копии JSON',
