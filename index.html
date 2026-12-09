@@ -6381,7 +6381,7 @@ A:
       }
     }
 
-    async function syncWithCloud({ direction = 'auto', silent = false } = {}) {
+    async function syncWithCloud({ direction = 'auto', silent = false, allowPush = true } = {}) {
       const cs = state.cloudSync;
       if (USING_COURSE || !cs.token || cloudSyncInFlight) return false;
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -6425,6 +6425,11 @@ A:
           render();
           if (!silent) showToast('Загружена облачная копия', 'emerald');
         } else if (direction === 'push' || (direction === 'auto' && cloudUnchanged && !localUnchanged && !state.pristineDemo)) {
+          if (!allowPush) {
+            cs.status = 'idle';
+            updateCloudSyncIndicator();
+            return false;
+          }
           if (direction === 'auto' && !local.decks.some(d => d.cards.length) && cloud.decks.some(d => d.cards.length)) {
             return pauseCloudConflict(cs, silent);
           }
@@ -15217,6 +15222,10 @@ ${safe}</textarea>`
       }, 15000);
 
       render();
+      // On open, discover cloud imports without sending potentially stale browser data.
+      if (!USING_COURSE && state.cloudSync.token && navigator.onLine) {
+        queueMicrotask(() => syncWithCloud({ silent: true, allowPush: false }));
+      }
     }
 
     window.addEventListener('DOMContentLoaded', initCourseProfile);
