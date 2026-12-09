@@ -4200,6 +4200,17 @@ A:
     /**
      * Инициализация и миграция SRS-полей и изображения карточки.
      */
+    function cardImageUrl(value) {
+      if (typeof value !== 'string') return null;
+      if (value.startsWith('data:image/')) return value;
+      // Only image assets, not arbitrary external URLs or user HTML.
+      return /^https:\/\/o\.quizlet\.com\/[A-Za-z0-9._-]+\.(?:png|jpe?g|gif|webp)$/i.test(value) ? value : null;
+    }
+
+    function cardImageForSide(card, side) {
+      return (card.imageSide || 'term') === side ? cardImageUrl(card.image) : null;
+    }
+
     function ensureCardSrsFields(card) {
       const step = Number.isInteger(card.srsStep)
         ? Math.max(0, Math.min(5, card.srsStep))
@@ -4218,9 +4229,8 @@ A:
       card.nextReviewAt = nextReviewAt;
       card.lastReviewedAt = lastReviewedAt;
       card.lapses = lapses;
-      card.image = (typeof card.image === 'string' && card.image.startsWith('data:image/'))
-        ? card.image
-        : null;
+      card.image = cardImageUrl(card.image);
+      if (card.imageSide !== 'definition') delete card.imageSide;
       return card;
     }
 
@@ -5857,7 +5867,7 @@ A:
         body: '',
         extraHtml: `
           <div style="text-align:center;">
-            <img src="${imageSrc}" alt="Изображение" style="max-width:100%; max-height:68vh; border-radius:10px; border:1px solid var(--border-strong); object-fit:contain;" />
+            <img src="${escapeHtml(imageSrc)}" referrerpolicy="no-referrer" alt="Изображение" style="max-width:100%; max-height:68vh; border-radius:10px; border:1px solid var(--border-strong); object-fit:contain;" />
           </div>
         `,
         actions: [
@@ -10092,7 +10102,7 @@ ${safe}</textarea>`
                   <div class="term-col">
                     <div style="display:flex; align-items:flex-start; gap:10px;">
                       <span class="mastered-dot ${card.mastered ? 'done' : ''}" style="margin-top:6px;" title="${card.mastered ? 'Освоено' : 'В процессе'}"></span>
-                      ${card.image ? `<img src="${card.image}" class="term-thumb" data-zoom-img="${escapeHtml(card.id)}" alt="Изображение" title="Нажмите для увеличения" />` : ''}
+                      ${card.image ? `<img src="${escapeHtml(card.image)}" referrerpolicy="no-referrer" class="term-thumb" data-zoom-img="${escapeHtml(card.id)}" alt="Изображение" title="Нажмите для увеличения" />` : ''}
                       <span style="flex:1; min-width:0;">${escapeHtml(card.term)}</span>
                       <button class="speak-btn" data-speak-text="${escapeHtml(card.term)}" title="Озвучить термин">${ICONS.volume}</button>
                     </div>
@@ -10963,7 +10973,7 @@ ${safe}</textarea>`
                   </div>
                 </div>
                 <div class="flashcard-face-body">
-                  ${card.image && S.frontSide === 'term' ? `<img src="${card.image}" class="flashcard-img" id="srsFrontImg" alt="Изображение" />` : ''}
+                  ${cardImageForSide(card, S.frontSide) ? `<img src="${escapeHtml(card.image)}" referrerpolicy="no-referrer" class="flashcard-img" id="srsFrontImg" alt="Изображение" />` : ''}
                   <div class="flashcard-text ${isFrontMultiline ? 'multiline' : ''}">${escapeHtml(frontText)}</div>
                   ${card.hint && S.showHint ? `<div class="flashcard-hint-box">${escapeHtml(card.hint)}</div>` : ''}
                 </div>
@@ -10979,7 +10989,7 @@ ${safe}</textarea>`
                   </div>
                 </div>
                 <div class="flashcard-face-body">
-                  ${card.image && S.frontSide === 'definition' ? `<img src="${card.image}" class="flashcard-img" id="srsBackImg" alt="Изображение" />` : ''}
+                  ${cardImageForSide(card, S.frontSide === 'term' ? 'definition' : 'term') ? `<img src="${escapeHtml(card.image)}" referrerpolicy="no-referrer" class="flashcard-img" id="srsBackImg" alt="Изображение" />` : ''}
                   <div class="flashcard-text ${isBackMultiline ? 'multiline' : ''}">${escapeHtml(backText)}</div>
                 </div>
                 <div class="flashcard-face-footer">Насколько легко вы вспомнили ответ?</div>
@@ -11723,7 +11733,7 @@ ${safe}</textarea>`
                 <div class="editor-img-slot">
                   <input type="file" accept="image/*" class="ed-img-input" data-idx="${idx}" style="display:none;" />
                   ${card.image ? `
-                    <img src="${card.image}" class="editor-img-preview ed-img-zoom" data-idx="${idx}" title="Просмотр изображения" />
+                    <img src="${escapeHtml(card.image)}" referrerpolicy="no-referrer" class="editor-img-preview ed-img-zoom" data-idx="${idx}" title="Просмотр изображения" />
                     <button type="button" class="btn btn-xs btn-crimson ed-img-clear" data-idx="${idx}" title="Удалить картинку">×</button>
                   ` : `
                     <button type="button" class="btn btn-sm ed-img-btn" data-idx="${idx}" title="Прикрепить карту, схему или портрет">${ICONS.image} Фото</button>
@@ -12575,7 +12585,7 @@ ${safe}</textarea>`
                   </div>
                 </div>
                 <div class="flashcard-face-body">
-                  ${card.image && f.frontSide === 'term' ? `<img src="${card.image}" class="flashcard-img" id="fcFrontImg" alt="Изображение" />` : ''}
+                  ${cardImageForSide(card, f.frontSide) ? `<img src="${escapeHtml(card.image)}" referrerpolicy="no-referrer" class="flashcard-img" id="fcFrontImg" alt="Изображение" />` : ''}
                   <div class="flashcard-text ${isFrontMultiline ? 'multiline' : ''}">${escapeHtml(frontText)}</div>
                   ${card.hint && f.showHint ? `<div class="flashcard-hint-box">${escapeHtml(card.hint)}</div>` : ''}
                 </div>
@@ -12591,7 +12601,7 @@ ${safe}</textarea>`
                   </div>
                 </div>
                 <div class="flashcard-face-body">
-                  ${card.image && f.frontSide === 'definition' ? `<img src="${card.image}" class="flashcard-img" id="fcBackImg" alt="Изображение" />` : ''}
+                  ${cardImageForSide(card, f.frontSide === 'term' ? 'definition' : 'term') ? `<img src="${escapeHtml(card.image)}" referrerpolicy="no-referrer" class="flashcard-img" id="fcBackImg" alt="Изображение" />` : ''}
                   <div class="flashcard-text ${isBackMultiline ? 'multiline' : ''}">${escapeHtml(backText)}</div>
                 </div>
                 <div class="flashcard-face-footer">Оцените, насколько хорошо вы знаете ответ</div>
@@ -12812,7 +12822,7 @@ ${safe}</textarea>`
         prompt,
         answer,
         hint: card.hint || '',
-        image: L.direction === 'term-to-def' ? card.image : null,
+        image: cardImageForSide(card, L.direction === 'term-to-def' ? 'term' : 'definition'),
         options
       };
       L.answered = false;
@@ -12990,7 +13000,7 @@ ${safe}</textarea>`
               </div>
             </div>
 
-            ${item.image ? `<img src="${item.image}" class="learn-img" id="lrnPromptImg" alt="Изображение" />` : ''}
+            ${item.image ? `<img src="${escapeHtml(item.image)}" referrerpolicy="no-referrer" class="learn-img" id="lrnPromptImg" alt="Изображение" />` : ''}
             <div class="learn-prompt-text ${isPromptMultiline ? 'multiline' : ''}">${escapeHtml(item.prompt)}</div>
 
             ${item.type === 'mc' ? `
@@ -13403,7 +13413,7 @@ ${safe}</textarea>`
         const ansField = dir === 'term-to-def' ? 'definition' : 'term';
         const prompt = card[askField];
         const correctAnswer = card[ansField];
-        const image = dir === 'term-to-def' ? card.image : null;
+        const image = cardImageForSide(card, dir === 'term-to-def' ? 'term' : 'definition');
 
         if (qType === 'mc') {
           const distractors = [];
@@ -13675,7 +13685,7 @@ ${safe}</textarea>`
                     : q.selfGrade === 'partial' ? `<span class="badge badge-amber">Частично</span>` : `<span class="badge badge-crimson">Ошибка</span>`) : ''}
                 </div>
 
-                ${q.image ? `<img src="${q.image}" class="learn-img" style="margin-bottom:4px;" alt="Изображение" />` : ''}
+                ${q.image ? `<img src="${escapeHtml(q.image)}" referrerpolicy="no-referrer" class="learn-img" style="margin-bottom:4px;" alt="Изображение" />` : ''}
 
                 ${q.type === 'tf' ? `
                   <div class="test-tf-pair">
@@ -13978,7 +13988,7 @@ ${safe}</textarea>`
         const ansField = dir === 'term-to-def' ? 'definition' : 'term';
         const prompt = card[askField];
         const correctAnswer = card[ansField];
-        const image = dir === 'term-to-def' ? card.image : null;
+        const image = cardImageForSide(card, dir === 'term-to-def' ? 'term' : 'definition');
 
         if (qType === 'mc') {
           const distractors = [];
@@ -14496,7 +14506,7 @@ ${safe}</textarea>`
                     <span style="font-size: 12px; color: var(--text-muted);">Без подсказок</span>
                   </div>
 
-                  ${q.image ? `<img src="${q.image}" class="learn-img" style="margin-bottom:4px;" alt="Изображение" />` : ''}
+                  ${q.image ? `<img src="${escapeHtml(q.image)}" referrerpolicy="no-referrer" class="learn-img" style="margin-bottom:4px;" alt="Изображение" />` : ''}
 
                   ${q.type === 'tf' ? `
                     <div class="test-tf-pair">
@@ -14915,7 +14925,8 @@ ${safe}</textarea>`
                 term: String(c.term),
                 definition: String(c.definition),
                 hint: String(c.hint || ''),
-                image: typeof c.image === 'string' && c.image.startsWith('data:image/') ? c.image : null,
+                image: cardImageUrl(c.image),
+                imageSide: c.imageSide,
                 starred: Boolean(c.starred),
                 mastered: Boolean(c.mastered),
                 correctCount: Number(c.correctCount) || 0,
