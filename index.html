@@ -8255,6 +8255,17 @@ ${safe}</textarea>`
       return true;
     }
 
+    // The owner opted into a focused order for scheduled reviews, not new cards.
+    function getScheduledReviewFocus(item) {
+      if (USING_COURSE || String(state.cloudSync?.username || '').toLowerCase() !== 'mannn111') return 1;
+      const subject = String(item.subject?.title || '').trim().toLocaleLowerCase('ru');
+      if (subject !== 'история' && subject !== 'история россии' && subject !== 'обществознание') return 1;
+      const unit = getCourseTopicOrder(item.topic?.title);
+      const lesson = Number.isFinite(unit) ? unit : getCourseTopicOrder(item.deck.title);
+      const cutoff = subject === 'обществознание' ? 15 : 6;
+      return Number.isFinite(lesson) && lesson > cutoff ? 0 : 1;
+    }
+
     function buildDailyStudyPlan(days = 62, nowTs = Date.now()) {
       const today = new Date(nowTs);
       today.setHours(0,0,0,0);
@@ -8306,7 +8317,7 @@ ${safe}</textarea>`
       });
       let cursor = 0;
       ordered.forEach((bucket,day) => {
-        bucket.reviews.sort((a,b) => a.card.nextReviewAt-b.card.nextReviewAt);
+        bucket.reviews.sort((a,b) => getScheduledReviewFocus(a)-getScheduledReviewFocus(b) || a.card.nextReviewAt-b.card.nextReviewAt);
         const done = day === 0 ? state.studyLog?.[getLocalDateKey(nowTs)] : null;
         const available = day < STUDY_DISTRIBUTION_HORIZON_DAYS ? Math.max(0, Math.min(
           freshLimit - (Number(done?.introduced) || 0),
@@ -10393,9 +10404,12 @@ ${safe}</textarea>`
       } else {
         const dailyPlan = buildDailyStudyPlan(62);
         const todayBucket = dailyPlan[getLocalDateKey(now)];
-        const allowedIds = new Set(getEligiblePlanItems(todayBucket, now).map(x => x.card.id));
-        selectedCards = poolCards.filter(c => allowedIds.has(c.id))
+        const eligible = getEligiblePlanItems(todayBucket, now);
+        const planOrder = new Map(eligible.map((item, index) => [item.card.id, index]));
+        const focused = eligible.some(item => getScheduledReviewFocus(item) === 0 && !isCardNew(item.card));
+        selectedCards = poolCards.filter(c => planOrder.has(c.id))
           .sort((a, b) => {
+            if (focused) return planOrder.get(a.id) - planOrder.get(b.id);
             const aDue = isCardScheduledDue(a, now) ? 0 : 1;
             const bDue = isCardScheduledDue(b, now) ? 0 : 1;
             if (aDue !== bDue) return aDue - bDue;
