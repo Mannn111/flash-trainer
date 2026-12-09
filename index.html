@@ -4136,7 +4136,6 @@
     const PREVIOUS_COPY_KEY = USING_COURSE?COURSE_STORAGE_PREFIX+'previous':'flash_previous_copy_v1';
     const SRS_SESSION_KEY = USING_COURSE?COURSE_STORAGE_PREFIX+'session':'flash_srs_session_v1';
     const CLOUD_GIST_FILENAME = 'flash_oled_cloud_sync_v1.json';
-    const CLOUD_GIST_NEXT_FILENAME = 'flash_oled_cloud_sync_v2.json';
     const DEFAULT_SUBJECT_ID = 'subj_base_default';
     const DEFAULT_TOPIC_ID = 'topic_base_default';
     const SECONDS_PER_CARD_ESTIMATE = 15; // ~15 сек на карточку для расчёта времени занятия
@@ -6275,7 +6274,11 @@ A:
 
     async function readSnapshotFromGist(token, gistId) {
       const gist = await githubApiRequest(`/gists/${gistId}`, token);
-      const fileName = gist?.files?.[CLOUD_GIST_NEXT_FILENAME] ? CLOUD_GIST_NEXT_FILENAME : CLOUD_GIST_FILENAME;
+      const snapshots = Object.keys(gist?.files || {}).flatMap(name => {
+        const match = /^flash_oled_cloud_sync_v([1-9]\d{0,3})\.json$/.exec(name);
+        return match ? [{ name, version: Number(match[1]) }] : [];
+      });
+      const fileName = snapshots.sort((a,b) => b.version-a.version)[0]?.name || CLOUD_GIST_FILENAME;
       const file = gist?.files?.[fileName];
       if (!file) throw new Error('В облаке не найден файл базы. Запись отключена.');
       let rawContent = file.content || '';
