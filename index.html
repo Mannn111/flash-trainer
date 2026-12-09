@@ -4136,6 +4136,7 @@
     const PREVIOUS_COPY_KEY = USING_COURSE?COURSE_STORAGE_PREFIX+'previous':'flash_previous_copy_v1';
     const SRS_SESSION_KEY = USING_COURSE?COURSE_STORAGE_PREFIX+'session':'flash_srs_session_v1';
     const CLOUD_GIST_FILENAME = 'flash_oled_cloud_sync_v1.json';
+    const CLOUD_GIST_NEXT_FILENAME = 'flash_oled_cloud_sync_v2.json';
     const DEFAULT_SUBJECT_ID = 'subj_base_default';
     const DEFAULT_TOPIC_ID = 'topic_base_default';
     const SECONDS_PER_CARD_ESTIMATE = 15; // ~15 сек на карточку для расчёта времени занятия
@@ -6259,12 +6260,12 @@ A:
       });
     }
 
-    async function pushSnapshotToGist(token, gistId, payload = buildCloudSnapshotPayload()) {
+    async function pushSnapshotToGist(token, gistId, payload = buildCloudSnapshotPayload(), fileName = CLOUD_GIST_FILENAME) {
       return githubApiRequest(`/gists/${gistId}`, token, {
         method: 'PATCH',
         body: {
           files: {
-            [CLOUD_GIST_FILENAME]: {
+            [fileName]: {
               content: JSON.stringify(payload)
             }
           }
@@ -6274,7 +6275,8 @@ A:
 
     async function readSnapshotFromGist(token, gistId) {
       const gist = await githubApiRequest(`/gists/${gistId}`, token);
-      const file = gist?.files?.[CLOUD_GIST_FILENAME];
+      const fileName = gist?.files?.[CLOUD_GIST_NEXT_FILENAME] ? CLOUD_GIST_NEXT_FILENAME : CLOUD_GIST_FILENAME;
+      const file = gist?.files?.[fileName];
       if (!file) throw new Error('В облаке не найден файл базы. Запись отключена.');
       let rawContent = file.content || '';
       if (file.truncated && file.raw_url) {
@@ -6286,6 +6288,7 @@ A:
       if (!data || !Array.isArray(data.decks) || data.decks.some(d => !d || !Array.isArray(d.cards))) {
         throw new Error('Облачная копия не распознана. Ни одна копия не заменена.');
       }
+      Object.defineProperty(data, 'sourceFileName', { value: fileName });
       return data;
     }
 
@@ -6423,7 +6426,7 @@ A:
             return pauseCloudConflict(cs, silent);
           }
           const sent = JSON.parse(JSON.stringify(local));
-          await pushSnapshotToGist(cs.token, cs.gistId, sent);
+          await pushSnapshotToGist(cs.token, cs.gistId, sent, cloud.sourceFileName);
           markSynced(cs, sent, sent);
           if (snapshotRevision(buildCloudSnapshotPayload()) !== snapshotRevision(sent)) scheduleCloudPush();
           if (!silent) showToast('Прогресс сохранён в облаке', 'emerald');
