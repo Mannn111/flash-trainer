@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FLASH · Учебные карточки</title>
-  <meta name="theme-color" content="#161720">
-  <meta name="flash-build" content="2026-12-08-calendar-paired-study">
+  <meta name="theme-color" content="#f9f7f2">
+  <meta name="flash-build" content="2026-12-19-paper-orbit">
   <meta name="description" content="Учебные карточки, интервальные повторения и тесты.">
    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%23000000'/><path d='M55.5 15.5 c-0.7 0-1.3 0.3-1.6 0.9 L26.4 53 c-0.6 0.8 0 2 1 2 H46 L43 82 c-0.3 0.8 0.5 1.6 1.3 1.2 l28.4-33 c0.6-0.8 0-2-1-2 H53.6 L57 18 c0.3-0.8-0.4-1.6-1.1-1.6 z' fill='%23ffffff' stroke='%23ffffff' stroke-width='3.5' stroke-linejoin='round'/></svg>">
  <style>
@@ -3887,15 +3887,34 @@
     #profileChangeTop {margin-top:0}
     .study-home-header .profile-home-actions {display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
 </style>
+<link rel="stylesheet" href="./design/editorial.css">
 </head>
 <body class="profile-choosing">
   <main class="profile-lobby" id="profileLobby">
-    <div class="brand-logo"><span class="brand-mark" aria-hidden="true">ϟ</span> FLASH</div>
-    <h1 class="profile-title">Выбери профиль</h1>
-    <p class="profile-intro">Выбери предметы. Каждый учебный профиль хранит свой прогресс. Если у тебя уже были свои колоды, они остались в «Личном FLASH».</p>
-    <div class="profile-options" id="profileOptions"></div>
-    <p class="profile-intro" style="margin-top:18px">Для учебных профилей аккаунт не нужен. Результаты сохраняются в этом браузере.</p>
-    <p class="profile-warning" id="profileStorageWarning" hidden>Браузер заблокировал хранилище. Результаты не сохранятся после закрытия страницы.</p>
+    <div class="ed-stage" id="flashIntro">
+      <header class="ed-mast"><a class="ed-logo" href="#flashIntro" aria-label="FLASH, начало">Flash<span>✳</span></a>
+        <nav aria-label="О FLASH"><a href="#profiles">Профили</a><a href="#howFlash">Как учиться</a></nav>
+        <a class="ed-user" href="?profile=personal">Личный FLASH <span aria-hidden="true">↗</span></a></header>
+      <div class="ed-intro"><p class="ed-eyebrow"><i></i> Студия запоминания</p>
+        <h1>Запомни сегодня.<br><em>Вспомни завтра.</em></h1>
+        <p class="ed-deck">Карточки по твоим предметам. Изучай темы по порядку<br class="ed-wide"> и возвращайся к ним, когда пора повторить.</p>
+        <a class="ed-cta" href="#profiles">Выбрать профиль <span aria-hidden="true">↓</span></a></div>
+      <div class="ed-scene" aria-hidden="true"><div class="ed-orbit ed-orbit-back"></div><div class="ed-photo"></div><div class="ed-orbit ed-orbit-front"></div>
+        <div class="ed-note ed-note-a"><i>01</i><div><b>Изучи тему</b><small>Своими словами</small></div></div>
+        <div class="ed-note ed-note-b"><i>02</i><div><b>Вспомни ответ</b><small>Без подсказки</small></div></div>
+        <div class="ed-note ed-note-c"><i>03</i><div><b>Повтори</b><small>Через интервал</small></div></div>
+        <span class="ed-aster a">✳</span><span class="ed-aster b">✦</span></div>
+      <div class="ed-folio" aria-hidden="true"><span>FLASH / СТУДИЯ ПАМЯТИ</span><span>01 — 03</span></div></div>
+    <section class="ed-profiles" id="profiles" tabindex="-1" aria-labelledby="profileTitle"><p class="ed-eyebrow"><i></i> 01 / Начало</p>
+      <h2 class="profile-title" id="profileTitle">Твой <em>профиль.</em></h2>
+      <p class="profile-intro">Выбери предметы для занятий. Твои собственные колоды и их прогресс остаются в «Личном FLASH».</p>
+      <div class="profile-options" id="profileOptions"></div>
+      <p class="ed-local">Учебный профиль не требует аккаунта. Его прогресс сохраняется в этом браузере.</p>
+      <p class="profile-warning" id="profileStorageWarning" hidden>Браузер заблокировал хранилище. Результаты не сохранятся после закрытия страницы.</p></section>
+    <section class="ed-how" id="howFlash" tabindex="-1" aria-labelledby="howTitle"><p class="ed-eyebrow"><i></i> 02 / Метод</p>
+      <h2 id="howTitle">Как <em>учиться.</em></h2><ol><li><b>Выбери тему.</b><p>На главной у каждого предмета есть следующий урок.</p></li>
+      <li><b>Вспомни сам.</b><p>Ответь до переворота карточки. Затем сравни свой ответ с оборотом.</p></li>
+      <li><b>Вернись к изученному.</b><p>Отметь тему изученной. Повторения появятся в твоём календаре.</p></li></ol></section>
     <noscript>Чтобы открыть карточки, включи JavaScript.</noscript>
   </main>
 
@@ -3931,7 +3950,7 @@
             <span class="brand-mark" aria-hidden="true">ϟ</span>
             <span>FLASH</span>
           </div>
-          <span class="brand-label">Учебные карточки</span>
+          <span class="brand-label">Студия памяти</span>
         </div>
 
         <div class="sidebar-create-row">
@@ -7740,13 +7759,12 @@ ${safe}</textarea>`
         <section class="home-hero study-today ${hasTodayWork ? 'has-due' : ''}" aria-label="План на сегодня">
           <div class="home-hero-top">
             <div class="home-hero-copy">
-              <div class="desk-kicker">План на сегодня</div>
+              <div class="desk-kicker">01 / Сегодня</div>
               <h2 class="home-hero-title">${pendingSrs?'Продолжи с того же места':hasTodayWork?'Что учить сегодня':overview.totalCards===0?'Добавь первую колоду':!readyTopics.size?'Сначала закончи тему':'Сейчас нет заданий'}</h2>
               ${pendingSrs ? `<p class="study-today-status">${escapeHtml(pendingSrs.scopeTitle)} · осталось ${pendingSrs.queue.length}</p>` :
                 hasTodayWork ? `<div class="study-today-stats">
                   <span>Повторы <b>${availableReviews}</b></span><span>Новые <b>${availableFresh}</b></span><span>≈ ${estMinutes} мин</span>
                 </div>` : `<p class="study-today-status">${nextReviewText || (overview.totalCards===0?'Добавьте карточки по скрипту или вручную в библиотеке.':!readyTopics.size?'Повторы начнутся, когда ты отметишь первую тему изученной.':'Открой календарь, чтобы посмотреть план и темп.')}</p>`}
-            </div>
             <div class="home-hero-actions">
               ${pendingSrs ? `<button class="btn btn-primary" id="homeResumeSrsBtn">Продолжить занятие</button>` :
                 overview.totalCards === 0 ? `<button class="btn btn-primary" id="homeCreateFirstBtn">${ICONS.code} Загрузить по скрипту</button>` :
@@ -7755,6 +7773,8 @@ ${safe}</textarea>`
               ${!pendingSrs && quickIds.length < eligibleToday.length ? `
                 <button class="btn" id="homeQuickStudyBtn">${ICONS.clock} Быстрый заход · ${quickIds.length}</button>` : ''}
             </div>
+            </div>
+            <img class="ed-work-art" src="./design/card-orbit.svg" width="428" height="245" alt="">
           </div>
         </section>
 
