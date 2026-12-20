@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FLASH · Учебные карточки</title>
   <meta name="theme-color" content="#f9f7f2">
-  <meta name="flash-build" content="2026-12-20-figma-overview">
+  <meta name="flash-build" content="2026-12-20-figma-all-screens">
   <meta name="description" content="Учебные карточки, интервальные повторения и тесты.">
    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%226%22%20fill%3D%22%23262328%22%2F%3E%3Cpath%20transform%3D%22translate%282.76%202.76%29%20scale%28.77%29%22%20fill%3D%22%23fff%22%20d%3D%22M14.15%201.5%203.6%2013.5h6.25L8.65%2022.5%2020.4%209.7H13.1z%22%2F%3E%3C%2Fsvg%3E">
  <style>
@@ -3895,9 +3895,10 @@
     function apply() {
       const dark = theme === 'dark';
       root.dataset.flashTheme = theme;
-      document.querySelector('meta[name="theme-color"]').content = dark ? '#19171d' : '#f9f7f2';
+      document.querySelector('meta[name="theme-color"]').content = dark ? '#0b0b0b' : '#f8f7f3';
       for (const btn of document.querySelectorAll('[data-theme-switch]')) {
         btn.setAttribute('aria-pressed', String(dark));
+        btn.setAttribute('aria-label', 'Тёмная тема');
         btn.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
       }
     }
@@ -3917,6 +3918,7 @@
 <link rel="stylesheet" href="./design/approval.css">
 <link rel="stylesheet" href="./design/dark.css">
 <link rel="stylesheet" href="./design/overview.css">
+<link rel="stylesheet" href="./design/unified.css">
 <style id="flash-logo">
   .ed-logo{display:inline-flex;align-items:center;gap:.125em}
   .ed-logo .ed-logomark{display:grid;place-items:center;width:.59em;height:.59em;font-size:1em;line-height:0;margin:0;color:#73618d}
@@ -4011,6 +4013,7 @@
           <a href="https://vetvi-maps-7216.sedateghost64.chatgpt.site" target="_blank" rel="noopener noreferrer">Интеллект-карты</a>
           <button type="button" id="fdNavAnalytics">Статистика</button>
           <button type="button" id="fdNavCalendar">Календарь</button>
+          <button type="button" id="fdNavHistory">Журнал</button>
         </nav>
         <div class="fd-side-decks" id="fdSideDecks"></div>
         <div class="fd-side-bottom">
@@ -7527,6 +7530,7 @@ ${safe}</textarea>`
       const query = state.globalSearch.trim().toLowerCase();
       const now = Date.now();
       const plannedIds = getTodayPlanIds(now);
+      renderFigmaSidebar(now, plannedIds);
 
       updateReminderIndicator();
       updateOfflineIndicator();
@@ -7742,21 +7746,53 @@ ${safe}</textarea>`
     /* ==========================================================================
        5B. VIEW: PROACTIVE HOME DASHBOARD («МОЯ УЧЁБА»)
        ========================================================================== */
+    const FLASH_SUBJECT_ORDER = Object.freeze({social:0,history:1,russian:2,world:3,other:4});
+    function flashSubjectTone(title) {
+      return /обществ/i.test(title) ? 'social' : /всемир/i.test(title) ? 'world' : /истор/i.test(title) ? 'history' : /русск/i.test(title) ? 'russian' : 'other';
+    }
+    function compareFlashSubjects(a,b) {
+      return FLASH_SUBJECT_ORDER[flashSubjectTone(a.title)] - FLASH_SUBJECT_ORDER[flashSubjectTone(b.title)] || a.title.localeCompare(b.title,'ru');
+    }
+    function flashCardsLabel(n) {
+      return `${n} ${pluralRu(n,'карточка','карточки','карточек')}`;
+    }
+    function renderFigmaSidebar(now, plannedIds) {
+      const side = document.getElementById('fdSide');
+      side.hidden = false;
+      document.getElementById('fdProfileLabel').textContent = USING_COURSE ? COURSE_PROFILES[COURSE_PROFILE_ID].name : 'Личный FLASH';
+      const counts = new Map();
+      for (const deck of state.decks) {
+        let n = counts.get(deck.subjectId)||0;
+        for (const card of deck.cards) if (plannedIds.has(card.id) && !isCardNew(card)) n++;
+        counts.set(deck.subjectId,n);
+      }
+      const done = Math.max(0,Number(state.studyLog?.[getLocalDateKey(now)]?.reviewed)||0);
+      const goal = TARGET_DAILY_LOAD;
+      const pct = Math.min(100,Math.round(100*done/goal));
+      document.getElementById('fdGoal').innerHTML = `<div class="fd-side-goal"><div class="fd-line"><span>Цель дня</span><strong>${done} / ${goal}</strong></div><div class="fd-progress" role="progressbar" aria-label="Дневная цель" aria-valuenow="${Math.min(done,goal)}" aria-valuemin="0" aria-valuemax="${goal}"><span style="--done:${pct}%"></span></div><p>${done < goal ? 'Ещё '+flashCardsLabel(goal-done) : 'Цель выполнена'}</p></div>`;
+      const list = document.getElementById('fdSideDecks');
+      const subjects = [...state.subjects].sort(compareFlashSubjects);
+      const markup = subjects.length ? `<p class="fd-caption">Колоды</p>${subjects.map(subject=>`<button type="button" data-fd-subject="${escapeHtml(subject.id)}" data-tone="${flashSubjectTone(subject.title)}"${state.view==='subject' && state.activeSubjectId===subject.id?' aria-current="page"':''}><i aria-hidden="true"></i><span>${escapeHtml(subject.title)}</span><small>${counts.get(subject.id)||0}</small></button>`).join('')}` : '';
+      if (list.flashMarkup !== markup) {
+        list.innerHTML=markup;
+        list.flashMarkup=markup;
+        list.querySelectorAll('[data-fd-subject]').forEach(btn=>btn.onclick=()=>selectSubject(btn.dataset.fdSubject));
+      }
+      const navForView = {home:'fdNavHome',hierarchy:'fdNavDecks',topic:'fdNavDecks',deck:'fdNavDecks',editor:'fdNavDecks',srs:'fdNavReview',flashcards:'fdNavReview',learn:'fdNavReview',match:'fdNavReview',test:'fdNavReview',checkpoint:'fdNavReview',analytics:'fdNavAnalytics',calendar:'fdNavCalendar',history:'fdNavHistory'};
+      side.querySelectorAll('.fd-nav button').forEach(btn=>{
+        if (btn.id===navForView[state.view]) btn.setAttribute('aria-current','page');
+        else btn.removeAttribute('aria-current');
+      });
+    }
+
     function renderFigmaOverview({main, now, overview, weekly, eligibleToday, pendingSrs, courseRoutes, nextReviewText}) {
-      const profile = USING_COURSE ? COURSE_PROFILES[COURSE_PROFILE_ID].name : 'Личный FLASH';
       const reviews = eligibleToday.filter(x => !isCardNew(x.card));
       const first = reviews[0] || eligibleToday[0];
-      const badge = n => `${n} ${pluralRu(n, 'карточка', 'карточки', 'карточек')}`;
-      const subjectColors = title => /обществ/i.test(title) ? 'social' : /всемир/i.test(title) ? 'world' : /истор/i.test(title) ? 'history' : /русск/i.test(title) ? 'russian' : 'other';
-      const sortOrder = {social:0,history:1,russian:2,world:3,other:4};
-      const key = title => sortOrder[subjectColors(title)];
-      const subjects = [...overview.subjectSummaries].sort((a,b) => key(a.subject.title)-key(b.subject.title) || a.subject.title.localeCompare(b.subject.title,'ru'));
+      const badge = flashCardsLabel;
+      const subjects = [...overview.subjectSummaries].sort((a,b)=>compareFlashSubjects(a.subject,b.subject));
       const routes = new Map(courseRoutes.map(x => [x.subject.id, x.next]));
       const reviewCounts = new Map();
       for (const x of reviews) reviewCounts.set(x.deck.subjectId, (reviewCounts.get(x.deck.subjectId)||0)+1);
-      const goal = TARGET_DAILY_LOAD;
-      const todayDone = Math.max(0,weekly.days.at(-1)?.reviewed || 0);
-      const pct = Math.min(100, Math.round(100*todayDone/goal));
       const date = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(now);
       const weekday = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][new Date(now).getDay()];
       const heading = pendingSrs ? 'Продолжи с того же места' : reviews.length ? 'Закрепи то, что уже выучил' : first ? 'Начни занятие на сегодня' : !overview.totalCards ? 'Добавь первую колоду' : 'Сейчас нет карточек к повторению';
@@ -7787,7 +7823,7 @@ ${safe}</textarea>`
             <div class="fd-decks">${subjects.map(({subject,totalCards,masteredCards})=>{
               const title = escapeHtml(subject.title), progress = totalCards ? Math.round(100*masteredCards/totalCards) : 0;
               const pending = reviewCounts.get(subject.id)||0, next = routes.get(subject.id);
-              return `<button type="button" class="fd-panel fd-deck" data-fd-subject="${escapeHtml(subject.id)}" data-tone="${subjectColors(subject.title)}">
+              return `<button type="button" class="fd-panel fd-deck" data-fd-subject="${escapeHtml(subject.id)}" data-tone="${flashSubjectTone(subject.title)}">
                 <span class="fd-line"><span class="fd-deck-icon" aria-hidden="true">${escapeHtml(subject.title.slice(0,1))}</span><span class="fd-deck-tag">${pending} к повтору</span></span>
                 <strong>${title}</strong><span class="fd-next">${next ? escapeHtml(next.title) : 'Открыть темы и колоды'}</span>
                 <span class="fd-line fd-deck-progress"><span>${badge(totalCards)}</span><b aria-label="Освоено ${progress}%">${progress}%</b></span><span class="fd-progress" aria-hidden="true"><span style="--done:${progress}%"></span></span>
@@ -7797,11 +7833,6 @@ ${safe}</textarea>`
           <section class="fd-panel fd-maps"><div><h2>Создай интеллект-карту</h2><p>Свяжи понятия и выстрой целостную картину темы.</p></div><a href="https://vetvi-maps-7216.sedateghost64.chatgpt.site" target="_blank" rel="noopener noreferrer" class="btn fd-button">Открыть «Ветви» ↗</a></section>
         </div>
       `);
-      const side = document.getElementById('fdSide');
-      side.hidden = false;
-      document.getElementById('fdProfileLabel').textContent = profile;
-      document.getElementById('fdGoal').innerHTML = `<div class="fd-side-goal"><div class="fd-line"><span>Цель дня</span><strong>${todayDone} / ${goal}</strong></div><div class="fd-progress" role="progressbar" aria-label="Дневная цель" aria-valuenow="${Math.min(todayDone,goal)}" aria-valuemin="0" aria-valuemax="${goal}"><span style="--done:${pct}%"></span></div><p>${todayDone < goal ? 'Ещё '+badge(goal-todayDone) : 'Цель выполнена'}</p></div>`;
-      document.getElementById('fdSideDecks').innerHTML = subjects.length ? `<p class="fd-caption">Колоды</p>${subjects.map(({subject})=>`<button type="button" data-fd-subject="${escapeHtml(subject.id)}" data-tone="${subjectColors(subject.title)}"><i aria-hidden="true"></i><span>${escapeHtml(subject.title)}</span><small>${reviewCounts.get(subject.id)||0}</small></button>`).join('')}` : '';
       const on = (id,fn) => {document.getElementById(id).onclick=fn;};
       const revealPlan = () => {
         document.getElementById('fdLegacy').open = true;
@@ -7818,18 +7849,11 @@ ${safe}</textarea>`
         revealPlan();
       };
       on('fdStart',start);
-      on('fdNavHome',selectHome);
-      on('fdNavReview',()=>{closeMobileSidebar(); document.getElementById('fdReview').scrollIntoView({block:'center'}); document.getElementById('fdStart').focus({preventScroll:true});});
-      on('fdNavDecks',()=>navigate('hierarchy'));
       on('fdAllDecks',()=>navigate('hierarchy'));
-      on('fdNavCalendar',()=>navigate('calendar'));
       on('fdMobileCalendar',()=>navigate('calendar'));
-      on('fdNavAnalytics',selectAnalytics);
       on('fdMobileStats',selectAnalytics);
-      on('fdProfile',()=>chooseCourseProfile(null));
       on('fdMobileProfile',()=>chooseCourseProfile(null));
-      on('fdSettings',()=>{const sidebar=document.getElementById('sidebar');const open=sidebar.classList.toggle('fd-show-tools');document.getElementById('fdSettings').setAttribute('aria-expanded',String(open));if(open) sidebar.querySelector('.sidebar-header').scrollIntoView({block:'nearest'});});
-      for(const root of [main,side]) root.querySelectorAll('[data-fd-subject]').forEach(btn=>btn.onclick=()=>selectSubject(btn.dataset.fdSubject));
+      main.querySelectorAll('[data-fd-subject]').forEach(btn=>btn.onclick=()=>selectSubject(btn.dataset.fdSubject));
       const sample=document.getElementById('fdExample');
       if(sample) sample.onclick=()=>{
         const show=sample.getAttribute('aria-pressed')!=='true';
@@ -15227,13 +15251,7 @@ ${safe}</textarea>`
        14. GLOBAL RENDER, KEYBOARD SHORTCUTS, LIVE SRS/REMINDER LOOP & INIT
        ========================================================================== */
     function render() {
-      const dashboard = state.view === 'home';
-      document.body.classList.toggle('fd-home', dashboard);
-      document.getElementById('fdSide').hidden = !dashboard;
-      if (!dashboard) {
-        document.getElementById('sidebar').classList.remove('fd-show-tools');
-        document.getElementById('fdSettings').setAttribute('aria-expanded','false');
-      }
+      document.body.dataset.flashView = state.view;
       if (state.view !== 'hierarchy') restoreHierarchyPanel();
       renderSidebar();
       if (state.view === 'home') renderHomeView();
@@ -15341,6 +15359,26 @@ ${safe}</textarea>`
         saveCloudSyncConfig();
       }
 
+      document.getElementById('fdNavHome').onclick = selectHome;
+      document.getElementById('fdNavDecks').onclick = () => navigate('hierarchy');
+      document.getElementById('fdNavReview').onclick = () => {
+        if (state.view === 'srs' && hasPendingSrs()) { closeMobileSidebar(); return; }
+        if (hasPendingSrs()) return navigate('srs');
+        if (state.view !== 'home') selectHome();
+        closeMobileSidebar();
+        document.getElementById('fdReview')?.scrollIntoView({block:'center'});
+        document.getElementById('fdStart')?.focus({preventScroll:true});
+      };
+      document.getElementById('fdNavCalendar').onclick = () => navigate('calendar');
+      document.getElementById('fdNavAnalytics').onclick = selectAnalytics;
+      document.getElementById('fdNavHistory').onclick = selectHistory;
+      document.getElementById('fdProfile').onclick = () => chooseCourseProfile(null);
+      document.getElementById('fdSettings').onclick = () => {
+        const sidebar = document.getElementById('sidebar');
+        const open = sidebar.classList.toggle('fd-show-tools');
+        document.getElementById('fdSettings').setAttribute('aria-expanded',String(open));
+        if (open) sidebar.querySelector('.sidebar-header').scrollIntoView({block:'nearest'});
+      };
       document.getElementById('navHomeBtn').onclick = selectHome;
       document.getElementById('navAnalyticsBtn').onclick = selectAnalytics;
       document.getElementById('navHistoryBtn').onclick = selectHistory;

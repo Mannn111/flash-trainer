@@ -1,21 +1,21 @@
-/* FLASH overview — Figma dashboard. Scope the new palette and layout to the overview. */
-body.fd-home{
+/* FLASH Figma dashboard: shared palette and overview layout. */
+body{
   --fd-bg:#f8f7f3;--fd-side:#efeee9;--fd-panel:#fffefa;--fd-raised:#f1f0ea;
   --fd-line:#d9d7cf;--fd-text:#171714;--fd-muted:#606058;--fd-lime:#3b5315;
   --fd-soft:#e7efce;--fd-cta:#d4f66a;--fd-cta-hover:#e0fa93;
   --fd-purple:#704cb1;--fd-peach:#9a4a31;--fd-blue:#1b6278;--fd-world:#316e53;
 }
-:root[data-flash-theme="dark"] body.fd-home{
+:root[data-flash-theme="dark"] body{
   --fd-bg:#0b0b0b;--fd-side:#101010;--fd-panel:#151515;--fd-raised:#1c1c1c;
   --fd-line:#2c2c2c;--fd-text:#f5f5f3;--fd-muted:#a3a3a0;--fd-lime:#d4f66a;
   --fd-soft:#27301a;--fd-purple:#c5b1f7;--fd-peach:#f4b9a0;--fd-blue:#9dd4e7;--fd-world:#98d7b8;
 }
-.fd-home .app-shell{background:var(--fd-bg)}
-.fd-home .main-content{padding:40px clamp(22px,2.8vw,40px) 60px;max-width:1530px;min-width:0}
-.fd-home .sidebar{width:248px;background:var(--fd-side);border-color:transparent}
-.fd-home .sidebar:not(.fd-show-tools)>:is(.sidebar-header,.sidebar-nav-primary,.sidebar-hierarchy-panel,.sidebar-footer){display:none}
-.fd-home .sidebar .flash-theme-switch,.fd-home .mobile-header .flash-theme-switch{color:var(--fd-text);background:var(--fd-raised);border-color:var(--fd-line)}
-.fd-home .mobile-header{background:var(--fd-side);border-color:var(--fd-line)}
+body:not(.profile-choosing) .app-shell{background:var(--fd-bg)}
+body:not(.profile-choosing) .main-content{padding:40px clamp(22px,2.8vw,40px) 60px;max-width:1530px;min-width:0}
+body:not(.profile-choosing) .sidebar{width:248px;background:var(--fd-side);border-color:transparent}
+body:not(.profile-choosing) .sidebar:not(.fd-show-tools)>:is(.sidebar-header,.sidebar-nav-primary,.sidebar-hierarchy-panel,.sidebar-footer){display:none}
+body:not(.profile-choosing) .sidebar .flash-theme-switch,body:not(.profile-choosing) .mobile-header .flash-theme-switch{color:var(--fd-text);background:var(--fd-raised);border-color:var(--fd-line)}
+body:not(.profile-choosing) .mobile-header{background:var(--fd-side);border-color:var(--fd-line)}
 .fd-board,.fd-side,.fd-legacy{font-family:Inter,system-ui,sans-serif;color:var(--fd-text);line-height:1.3}
 .fd-side{display:flex;flex:none;min-height:calc(100dvh - 1px);width:100%;flex-direction:column;padding:24px;gap:24px}
 .fd-side :is(button,a),.fd-board :is(button,a){font-family:inherit}
@@ -106,7 +106,7 @@ button.fd-example:hover{border-color:var(--fd-lime)}
 .fd-legacy{margin-top:24px;scroll-margin-top:72px}
 .fd-legacy>summary{color:var(--fd-muted);font-size:13px;cursor:pointer;padding:8px 0}
 .fd-legacy[open]>summary{margin-bottom:15px}
-.fd-home :is(.fd-board,.fd-side) :is(button,a):focus-visible{outline:2px solid var(--fd-lime);outline-offset:3px}
+body:not(.profile-choosing) :is(.fd-board,.fd-side) :is(button,a):focus-visible{outline:2px solid var(--fd-lime);outline-offset:3px}
 @media(max-width:1120px){
  .fd-top{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
  .fd-review,.fd-activity{padding:18px}
@@ -116,12 +116,12 @@ button.fd-example:hover{border-color:var(--fd-lime)}
  .fd-deck{padding:15px}
 }
 @media(max-width:980px) and (min-width:881px){
- .fd-home .sidebar{width:207px}
+ body:not(.profile-choosing) .sidebar{width:207px}
  .fd-side{padding:18px}
  .fd-top{grid-template-columns:1fr}
 }
 @media(max-width:880px){
- .fd-home .main-content{padding:24px 16px 45px}
+ body:not(.profile-choosing) .main-content{padding:24px 16px 45px}
  .fd-mobile-links{display:flex;gap:8px;flex-wrap:wrap}
  .fd-board{gap:18px}
  .fd-side{min-height:100dvh}
@@ -142,6 +142,6 @@ button.fd-example:hover{border-color:var(--fd-lime)}
  .fd-maps{align-items:flex-start;flex-direction:column;padding:15px}
  .fd-board .fd-button,.fd-mobile-links .btn{font-size:13px;padding-inline:12px}
 }
-:root[data-flash-theme="dark"] .fd-home :is(.sidebar,.mobile-header){background:var(--fd-side);border-color:var(--fd-line)}
-:root[data-flash-theme="dark"] .fd-home .fd-board .fd-button.fd-cta:hover:not(:disabled){background:var(--fd-cta-hover);border-color:var(--fd-cta-hover)}
+:root[data-flash-theme="dark"] body:not(.profile-choosing) :is(.sidebar,.mobile-header){background:var(--fd-side);border-color:var(--fd-line)}
+:root[data-flash-theme="dark"] body:not(.profile-choosing) .fd-board .fd-button.fd-cta:hover:not(:disabled){background:var(--fd-cta-hover);border-color:var(--fd-cta-hover)}
 .fd-example[aria-pressed="true"] strong{-webkit-line-clamp:6;white-space:pre-line}
